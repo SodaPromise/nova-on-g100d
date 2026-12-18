@@ -1,0 +1,8 @@
+{
+  "algorithm": "ECDSA P-256",
+  "format": "x_le32 || y_le32",
+  "x_hex": "e44b064013c882a49be8dc587717e3a508003006e14462160b6565a3c940b693",
+  "y_hex": "0db48268691d8531d1141cc2120b844cf9290435d33634923207a55dc260f355",
+  "public_bytes_le": "93b640c9a365650b166244e106300008a5e3177758dce89ba482c81340064be455f360c25da50732923436d3350429f94c840b12c21c14d131851d696882b40d",
+  "note": "Public verification key only. Private signing material is not part of this repository."
+}

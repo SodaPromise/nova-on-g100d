@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "target": {
+    "camera": "Panasonic LUMIX DC-G100D",
+    "model": "MC3231",
+    "firmware": "V1.5",
+    "container_version": "V1.50",
+    "program_ram_base": "0x04A80000"
+  },
+  "packages": [
+    {
+      "id": "key",
+      "title": "enable_project_key",
+      "relative_path": "flash_assets/key/G100DV15.bin",
+      "filename_on_card": "G100DV15.bin",
+      "size": 105410048,
+      "sha256": "362b4721507ff5942ab5aca05cc4f745c601a84008bb4f3abfe4797c36baedc9",
+      "container_version": "0x0151",
+      "description_zh": "仅替换 verifier 公钥的启用包；先经 RAM 临时替换公钥后，由相机官方升级器写入。"
+    },
+    {
+      "id": "loader",
+      "title": "install_sd_loader",
+      "relative_path": "flash_assets/loader/G100DV15.bin",
+      "filename_on_card": "G100DV15.bin",
+      "size": 105410048,
+      "sha256": "8d80a2acaa9c4469bf7cbf7972d583ffea8ae906e151f5ff186afe8c2eb510cc",
+      "container_version": "0x0152",
+      "description_zh": "含项目公钥与 92 B SD 挂载加载器；由相机升级器写入。"
+    },
+    {
+      "id": "restore",
+      "title": "restore_stock_content",
+      "relative_path": "flash_assets/restore/G100DV15.bin",
+      "filename_on_card": "G100DV15.bin",
+      "size": 105410048,
+      "sha256": "f28827b302a72abb31da747dcfb61c699bc476b236a248bec4dbd70458932a4b",
+      "container_version": "0x0153",
+      "description_zh": "载荷与官方 V1.5 相同，仅容器版本/签名不同；由已装项目 loader 的相机写回原厂内容。"
+    }
+  ],
+  "app_assets": [
+    {
+      "id": "app",
+      "relative_path": "dist/firmware-v0.908/G100DLDR.BIN",
+      "target_name": "G100DLDR.BIN",
+      "version": "v0.908 Preview",
+      "size": 413216,
+      "sha256": "a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469",
+      "required_for_boot": true
+    },
+    {
+      "id": "optional_luts",
+      "relative_path": "dist/firmware-v0.908/NOVALUTS.BIN",
+      "target_name": "NOVALUTS.BIN",
+      "size": 721120,
+      "sha256": "bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8",
+      "required_for_boot": false,
+      "description_zh": "可选资源包；提供 326 条额外胶片 LUT。核心 NOVA 可无包启动。"
+    }
+  ]
+}

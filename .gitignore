@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+developer/simulator/out/
+developer/simulator/zh_i18n_data.h
+
+# Never commit private signing material, key backups or firmware decryption keys.
+secrets/
+private/
+key.json
+key_backup.json
+key-backup-*.json
+*.key

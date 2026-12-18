@@ -1,0 +1,5 @@
+# Large signed firmware images are distributed through Git LFS or attached to
+# the matching GitHub Release.  They must never be stored as ordinary blobs.
+installer/flash_assets/**/*.bin filter=lfs diff=lfs merge=lfs -text
+*.bin -text
+*.upd -text
