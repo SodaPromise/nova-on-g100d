@@ -29,7 +29,7 @@ brand or camera manufacturer.
 - **Look recipes** — **caduceus-ep7**, <https://cakelesscoder.github.io/caduceus-ep7/>, Apache-2.0; and
   **MFilm / mfilm-canon-film-simulation**, <https://github.com/HNGSeries/mfilm-canon-film-simulation> (see that
   repository for its licence/notices).
-- The optional `dist/firmware-v0.908/NOVALUTS.BIN` contains 326 LUT records derived from the upstream NOVA resource
+- The optional `dist/firmware-v0.91/NOVALUTS.BIN` contains 326 LUT records derived from the upstream NOVA resource
   pack; the core application also embeds built-in colour data and two V-Log entries. Preserve the original notices when
   redistributing these binary assets.
 - **Film and brand names** only identify the approximate look or stock a recipe evokes. NOVA is not affiliated with,
@@ -42,11 +42,8 @@ brand or camera manufacturer.
   (Apache-2.0). The Barlow licence text distributed upstream is included as
   [`developer/licenses/Barlow-OFL.txt`](developer/licenses/Barlow-OFL.txt). Noto Sans and Material Symbols retain their
   respective upstream notices/licences when redistributed.
-- **HarmonyOS Sans SC · 鸿蒙黑体** Medium/Bold is the distinguished Chinese typeface selected for the G100D port's
-  small-screen bitmap glyphs. The compiled bitmap header in the distributed application was generated from those
-  fonts on the build machine. Source builds regenerate glyphs from locally provided CJK fonts
-  (`NOVA_CJK_REGULAR`/`NOVA_CJK_BOLD`). No standalone HarmonyOS font file is included in this repository; glyph
-  output is build data and does not change the font's own licence or trademark status.
+- The S9 Menu Beta renders Chinese text directly through the camera's own stock font service. No external Chinese font
+  file is included or redistributed in this repository.
 
 ## Research projects referenced during the G100D port
 
@@ -104,13 +101,13 @@ the maintainer at <sodaxunuo@gmail.com>.
 - **Film-Luts** — Yahia，2024，<https://github.com/YahiaAngelo/Film-Luts>，MIT。这些色彩表源自 Pat David 的胶片 HaldCLUT 合集，该合集随 **G'MIC / RawTherapee** 分发，按 **CC BY-SA** 许可证授权。对该合集及 HaldCLUT 谱系的署名均予保留。
 - **Kodak Gold 200、UltraMax 400、CineStill 800T / 50D 观感** — **t3mujinpack**，MIT，© 2017 João Almeida，<https://github.com/t3mujinpack/t3mujinpack>。许可证与来源说明在上游 `developer/gen/films_src/t3mujinpack/` 中随数据一并提供；副本也收录于此，位于 [`developer/licenses/t3mujinpack/`](developer/licenses/t3mujinpack/)。
 - **观感配方** — **caduceus-ep7**，<https://cakelesscoder.github.io/caduceus-ep7/>，Apache-2.0；以及 **MFilm / mfilm-canon-film-simulation**，<https://github.com/HNGSeries/mfilm-canon-film-simulation>（其许可证/声明见该仓库）。
-- 可选的 `dist/firmware-v0.908/NOVALUTS.BIN` 包含 326 条源自上游 NOVA 资源包的 LUT 记录；核心应用程序还内嵌了内置色彩数据和两个 V-Log 条目。再分发这些二进制资产时，请保留原始声明。
+- 可选的 `dist/firmware-v0.91/NOVALUTS.BIN` 包含 326 条源自上游 NOVA 资源包的 LUT 记录；核心应用程序还内嵌了内置色彩数据和两个 V-Log 条目。再分发这些二进制资产时，请保留原始声明。
 - **胶片与品牌名称**仅用于标识配方所唤起的大致观感或胶片类型。NOVA 与 Kodak、Fujifilm、CineStill 或任何其他商标权人均无关联，未受其赞助，也未获其背书。品牌名称仍归其各自所有者所有。
 
 ## 字体与字形
 
 - 上游 NOVA 致谢 **Barlow**（SIL Open Font License 1.1）、**Noto Sans**（SIL OFL）和 **Material Symbols**（Apache-2.0）。上游分发的 Barlow 许可证文本已作为 [`developer/licenses/Barlow-OFL.txt`](developer/licenses/Barlow-OFL.txt) 收录。再分发 Noto Sans 和 Material Symbols 时，保留其各自的上游声明/许可证。
-- **HarmonyOS Sans SC · 鸿蒙黑体** Medium/Bold 是 G100D 移植版的小屏点阵字形专门选用的中文字体。分发版应用程序中编译好的点阵头文件由这些字体在构建机上生成。源码构建会从本地提供的 CJK 字体重新生成字形（`NOVA_CJK_REGULAR`/`NOVA_CJK_BOLD`）。本仓库不包含独立的 HarmonyOS 字体文件；字形输出属于构建数据，不改变该字体自身的许可证或商标状态。
+- S9 菜单 Beta 版直接调用相机原厂中文字库渲染中文；本仓库不包含或再分发任何外置中文字体文件。
 
 ## G100D 移植期间参考的研究项目
 
