@@ -3,8 +3,8 @@
 **English** · [简体中文](#zh-cn)
 
 
-This candidate uses preview versioning (`0.908 Preview`). A source push, a downloadable release and an installer-accepted
-release are separate milestones. The v0.908 application and all its implemented functions, including Video, are already
+This candidate uses preview versioning (`V0.91 Preview`). A source push, a downloadable release and an installer-accepted
+release are separate milestones. The V0.91 application and all its implemented functions, including Video, are already
 hardware-tested by the maintainer. Do not mark the new host installer or packaged Flash sequence accepted until their
 checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
 
@@ -22,10 +22,10 @@ checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
 ## 2. Build and offline checks
 
 - [ ] Fresh isolated copy of candidate; `python -B developer/src/build_app.py ../nova-main` with supported ARM GCC,
-      Pillow and HarmonyOS Sans SC fonts. Compare BIN with `dist/firmware-v0.908/G100DLDR.BIN`.
-- [ ] Expected core BIN: 413,216 B, SHA-256 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`.
+      Pillow and local CJK fonts. Compare BIN with `dist/firmware-v0.91/G100DLDR.BIN`.
+- [ ] Expected core BIN: 395,464 B, SHA-256 `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`.
 - [ ] Expected optional pack: 721,120 B, SHA-256 `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8`.
-- [ ] `python -B installer/tests/test_installer.py` passes 16/16.
+- [ ] `python -B installer/tests/test_installer.py` passes 17/17.
 - [ ] PC simulator functional regression passes with `dist/.../NOVALUTS.BIN` and your separate `TEALORNG.CUB` fixture;
       optional no-pack `--smoke` produces four 960×640 captures.
 - [ ] Markdown link checker reports no missing relative target or image.
@@ -47,7 +47,7 @@ checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
 
 - [ ] Stage the three ~100.5 MiB files as LFS pointers, commit, push and verify LFS objects uploaded. Alternatively/
       additionally attach exact copies to a GitHub Release with checksums; never store them as ordinary Git blobs.
-- [ ] Fresh clone test without developer workspace: clone, `git lfs install`, `git lfs pull`, confirm actual package size
+- [ ] Fresh clone test without developer workspace: clone, `flash-assets-v1.5.zip` from GitHub Release, confirm actual package size
       and hash, run offline installer tests, `ram-card` and `flash-card` against a temporary directory containing
       `DCIM/` (the card-root guard).
 - [ ] Confirm RAM-only clone works without fetching Flash assets; `ram-card`/`ram` must not require them.
@@ -58,10 +58,10 @@ checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
       font notices if binary provenance changed.
 - [ ] Commit on a clean public worktree. Do not amend or rewrite old public history merely to remove this project's
       unrelated draft files. Tag only after review (for example an explicitly preview tag; current code identifies
-      v0.908 Preview).
+      V0.91 Preview).
 - [ ] Push branch/commit, upload LFS or Release attachments, check GitHub renders English and Chinese README, logo,
       screenshots, relative links and downloads.
-- [ ] Keep release notes accurate: “v0.908 application hardware-tested; new host installer and packaged Flash update
+- [ ] Keep release notes accurate: “V0.91 application hardware-tested; new host installer and packaged Flash update
       sequence awaiting hardware acceptance as this exact package” until section 5 is completed.
 
 ## 5. Installer hardware acceptance before claiming a packaged route verified
@@ -86,7 +86,7 @@ section 5 is open; hiding an unchecked item is not an option.
 <a id="zh-cn"></a>
 # 在 G100D 上发布 NOVA（维护者核对清单）
 
-本候选版本采用预览版版本编号（`0.908 Preview`）。推送源代码、发布可下载版本和发布已获安装器验收的版本是三个独立的里程碑。维护者已对 v0.908 应用程序及其所有已实现功能（包括 Video）完成实机验收。在相关检查记录到 [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md) 之前，请勿将新的主机安装器或封装 Flash 流程标记为已验收。
+本候选版本采用预览版版本编号（`V0.91 Preview`）。推送源代码、发布可下载版本和发布已获安装器验收的版本是三个独立的里程碑。维护者已对 V0.91 应用程序及其所有已实现功能（包括 Video）完成实机验收。在相关检查记录到 [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md) 之前，请勿将新的主机安装器或封装 Flash 流程标记为已验收。
 
 ## 1. 候选版本审查
 
@@ -97,10 +97,10 @@ section 5 is open; hiding an unchecked item is not an option.
 
 ## 2. 构建与离线检查
 
-- [ ] 在全新的隔离副本中进行候选版本检查：使用受支持的 ARM GCC、Pillow 和 HarmonyOS Sans SC 字体运行 `python -B developer/src/build_app.py ../nova-main`。将 BIN 与 `dist/firmware-v0.908/G100DLDR.BIN` 比较。
-- [ ] 预期的核心 BIN：413,216 B，SHA-256 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`。
+- [ ] 在全新的隔离副本中进行候选版本检查：使用受支持的 ARM GCC、Pillow 和 本地 CJK 字体运行 `python -B developer/src/build_app.py ../nova-main`。将 BIN 与 `dist/firmware-v0.91/G100DLDR.BIN` 比较。
+- [ ] 预期的核心 BIN：395,464 B，SHA-256 `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`。
 - [ ] 预期的可选资源包：721,120 B，SHA-256 `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8`。
-- [ ] `python -B installer/tests/test_installer.py` 通过 16/16。
+- [ ] `python -B installer/tests/test_installer.py` 通过 17/17。
 - [ ] PC 模拟器功能回归测试在使用 `dist/.../NOVALUTS.BIN` 和你单独准备的 `TEALORNG.CUB` 测试夹具时通过；不带资源包的可选 `--smoke` 检查生成四张 960×640 的截取画面。
 - [ ] Markdown 链接检查器报告没有缺失的相对目标或图片。
 - [ ] 二进制扫描确认公开文本/JSON 中没有私有标量或 AES 固件密钥；公钥 JSON 仅包含公开材料。
@@ -118,15 +118,15 @@ section 5 is open; hiding an unchecked item is not an option.
   | restore | `f28827b302a72abb31da747dcfb61c699bc476b236a248bec4dbd70458932a4b` |
 
 - [ ] 将这三个约 100.5 MiB 的文件作为 LFS 指针暂存、提交并推送，然后验证 LFS 对象已上传。另一种做法（或补充做法）是将完全相同的副本连同校验和附加到 GitHub Release；切勿将它们存为普通 Git blob。
-- [ ] 在没有开发者工作区的情况下进行全新克隆测试：克隆仓库，运行 `git lfs install`、`git lfs pull`，确认实际的包大小和哈希，运行离线安装器测试，并针对包含 `DCIM/` 的临时目录运行 `ram-card` 和 `flash-card`（卡根目录保护检查）。
+- [ ] 在没有开发者工作区的情况下进行全新克隆测试：克隆仓库，运行 从 GitHub Release 下载 `flash-assets-v1.5.zip` 并解压，确认实际的包大小和哈希，运行离线安装器测试，并针对包含 `DCIM/` 的临时目录运行 `ram-card` 和 `flash-card`（卡根目录保护检查）。
 - [ ] 确认仅用于 RAM 模式的克隆无需获取 Flash 资产即可正常工作；`ram-card`/`ram` 不得依赖这些资产。
 
 ## 4. 提交、推送并发布预览版
 
 - [ ] 更新 [`CHANGELOG.md`](CHANGELOG.md) 中的日期/版本以及任何有变更的哈希。如果二进制来源发生变化，请归档可选资源包的数据来源沿革或字体声明。
-- [ ] 在干净的公共工作树上提交。不要仅为移除此项目中无关的草稿文件而修订或重写旧的公共历史。仅在审查后打标签（例如使用明确标注为预览版的标签；当前代码标识为 v0.908 Preview）。
+- [ ] 在干净的公共工作树上提交。不要仅为移除此项目中无关的草稿文件而修订或重写旧的公共历史。仅在审查后打标签（例如使用明确标注为预览版的标签；当前代码标识为 V0.91 Preview）。
 - [ ] 推送分支/提交，上传 LFS 对象或 Release 附件，检查 GitHub 上英文和中文 README、Logo、截图、相对链接及下载的呈现均正常。
-- [ ] 在第 5 节完成之前，保持发布说明准确：“v0.908 应用程序已通过实机验收；新的主机安装器和封装 Flash 更新流程仍待作为这一确切发布包完成实机验收。”
+- [ ] 在第 5 节完成之前，保持发布说明准确：“V0.91 应用程序已通过实机验收；新的主机安装器和封装 Flash 更新流程仍待作为这一确切发布包完成实机验收。”
 
 ## 5. 在宣称封装路线已验证前完成安装器实机验收
 

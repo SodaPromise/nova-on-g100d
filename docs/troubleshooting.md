@@ -113,15 +113,30 @@ values without percentage meaning are not rendered as numeric bars.
 Record the exact mode (Open Gate/aspect, rate, codec, resolution, bitrate), card model, duration, whether the camera was
 recording when changed, and whether the clip plays in camera and on PC. Restore stock video settings and retry a normal
 mode to isolate the option. Use a fast known-good card for high bitrate. After toggling Open Gate, switch through
-playback once or half-press the shutter to reinitialize the pipeline. The v0.908 video functions are hardware-accepted;
+playback once or half-press the shutter to reinitialize the pipeline. The V0.91 video functions are hardware-accepted;
 a reproducible failure with a known-good card is useful bug-report information.
 
 ## Synchro Scan frequency cannot be adjusted or no flicker change appears
 
-Confirm you are in a supported video exposure mode, recording is stopped and the Synchro Scan toggle is on. v0.908 only
+Confirm you are in a supported video exposure mode, recording is stopped and the Synchro Scan toggle is on. V0.91 only
 exposes the frequency item for edit/peek when enabled; toggling during recording is rejected. Try the measured light or
 screen frequency in 0.1 Hz steps and check whether the banding pattern moves or disappears; include the light type,
 frequency setting and a short clip in a report.
+
+## Version anchor mismatch (`0x0151` instead of `0x0150`)
+
+Newer factory batches of the DC-G100D can ship with a newer minor firmware revision (`0x0151` / V1.51) pre-installed
+even if the menu shows `1.5`. The installer intentionally stops before writing anything because firmware offsets, hooks
+and verifier keys can shift across minor revisions. **Do not modify the script to bypass the version check and do not
+attempt to force-flash V1.50 packages onto a `0x0151` body.** Stock Panasonic updaters also refuse downgrades. Support
+for `0x0151` requires dedicated offset verification first.
+
+## `flash-card` fails with a Git LFS pointer error
+
+If you downloaded the repository using GitHub's **Download ZIP** (or cloned without Git LFS), the three files under
+`installer/flash_assets/` are 130-byte LFS pointer placeholders instead of the 100.5 MiB firmware containers. Download
+**`flash-assets-v1.5.zip`** from the **GitHub Release attachments** and extract it into the repository root, then run
+`flash-card` again.
 
 ## NOVA is in the wrong menu language
 
@@ -217,11 +232,19 @@ decrypted official firmware, or an unredacted full-card image. Installer accepta
 
 ## 视频模式失败、录制停止或输出出现伪影
 
-记录确切的模式（Open Gate/宽高比、帧率、编解码器、分辨率、比特率）、存储卡型号、持续时长、更改时相机是否正在录制，以及片段能否在相机和 PC 上播放。恢复原厂视频设置，并重试普通模式以隔离该选项。高比特率请使用已知良好的高速存储卡。切换 Open Gate 后，先经过一次回放切换，或半按快门以重新初始化管线。v0.908 的视频功能已通过硬件验收；在使用已知良好存储卡时出现的可复现故障，是有用的缺陷报告信息。
+记录确切的模式（OpenGate/宽高比、帧率、编解码器、分辨率）、存储卡型号、持续时长、更改时相机是否正在录制，以及片段能否在相机和 PC 上播放。恢复原厂视频设置，并重试普通模式以隔离该选项。切换 OpenGate 后，先经过一次回放切换，或半按快门以重新初始化管线。V0.91 的启用视频功能已通过硬件验收；在使用已知良好存储卡时出现的可复现故障，是有用的缺陷报告信息。
 
 ## Synchro Scan 频率调整无效或看不到闪烁变化
 
-确认你处于受支持的视频曝光模式、录制已停止且 Synchro Scan 开关已开启。v0.908 仅在启用时开放 Frequency 项的编辑/预览；录制期间切换该开关会被驳回。以 0.1 Hz 的步进尝试光源或屏幕的实测频率，并检查条带图案是否移动或消失；报告中请包含光源类型、频率设置和一段短片。
+确认你处于受支持的视频曝光模式、录制已停止且 Synchro Scan 开关已开启。V0.91 仅在启用时开放 Frequency 项的编辑/预览；录制期间切换该开关会被驳回。以 0.1 Hz 的步进尝试光源或屏幕的实测频率，并检查条带图案是否移动或消失；报告中请包含光源类型、频率设置和一段短片。
+
+## 报错「固件版本锚点为 `5101`（`0x0151`），预期 `5001`（`0x0150`）」
+
+部分新批次全新出厂的 DC-G100D 预装了更新的小版本固件（`0x0151` / V1.51），即使机身菜单仍显示 `1.5`。安装器在写入前主动中止是保护机制——哪怕小版本更新也可能导致函数偏移、挂载钩子和验签公钥地址变化。**切勿修改脚本强行跳过版本校验，也不要尝试强刷 Flash（有变砖风险）**；松下官方升级器也默认拒绝降级。该批次需等待专门针对 `0x0151` 的地址适配。
+
+## `flash-card` 提示检测到 Git LFS 占位文件或校验失败
+
+如果你是通过 GitHub 的 **Download ZIP** 下载仓库（或未拉取 LFS），`installer/flash_assets/` 下的三个文件只是 130 字节的 LFS 占位文本，不是 100.5 MiB 的真实签名包。请前往 **GitHub Release 附件**下载 **`flash-assets-v1.5.zip`** 并直接解压到仓库根目录，然后重新运行 `flash-card`。
 
 ## NOVA 的菜单语言不正确
 

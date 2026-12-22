@@ -44,8 +44,11 @@ probe packages are not part of this route.
 
 - Complete the Windows/Python/Zadig preparation in [First-time installation](installation-first-time.md). Only Windows
   x64 is targeted by this candidate's installer scripts.
-- `git lfs install` then `git lfs pull` after cloning, or put the three Release attachments at
-  `installer/flash_assets/{key,loader,restore}/G100DV15.bin`.
+- **Recommended:** download **`flash-assets-v1.5.zip`** from the **GitHub Release attachments** and extract it into
+  the repository root so the three signed containers land at `installer/flash_assets/{key,loader,restore}/G100DV15.bin`
+  (avoids Git LFS bandwidth limits and 130-byte LFS pointer files from *Download ZIP*).
+- Make sure your SD card has been **formatted in the camera** (so the root contains a `DCIM` directory; cards formatted
+  only on a PC are refused by `flash-card` as a safety guard).
 - `python -B installer/g100d_installer.py flash-card` verifies the selected package, core app and optional pack against
   the manifest before and after copying. A file name alone is not trusted.
 - [`installer/project_public_key.json`](../installer/project_public_key.json) holds only public coordinates and the
@@ -77,10 +80,12 @@ service mode with **Fn4 (assigned to AF/AE LOCK) + WB + DISP**, connect USB, wai
 python -B installer/g100d_installer.py flash-key
 ```
 
-This command is **R2 only**. It checks both V1.5 version halfwords and reads the 1 KiB block at `0x05232C00`. The 64
-bytes at `0x05232C32` must be either the known Panasonic V1.5 public key or already the project public key. Any other
-value or a version-anchor mismatch is refused before writing. In the former case it writes 32 halfwords with read-back
-of the whole block. It does not invoke an updater.
+This command is **R2 only** and writes the 32 halfwords in **two resumable sessions (16 + 16 halfwords, ≤20 USB
+commands per session)** so it stays well inside the engineering channel's session budget. It checks both V1.5 version
+halfwords and reads the 1 KiB block at `0x05232C00`. Every halfword in `0x05232C32..0x05232C71` must be either the
+known Panasonic V1.5 public key or the project public key; any unknown byte or version-anchor mismatch is refused before
+writing. After the first 16 halfwords, switch power **OFF→ON back into service mode without removing the battery** and
+press Enter to write the remaining 16 halfwords and read back the whole block. It does not invoke an updater.
 
 After success:
 
@@ -115,8 +120,9 @@ Eject and insert the card into the camera.
    camera works but NOVA does not appear, power down, remove the battery, remove the NOVA application or card and return
    to the stock path. Verify the card and hash.
 
-After a successful stage 2, do not run Flash installers again for routine updates. Replace only `G100DLDR.BIN` and
-optional `NOVALUTS.BIN` on the card; preserve `NOVA.CFG`.
+After a successful stage 2, delete `G100DV15.bin` from the SD card root to avoid accidental update prompts later. Do
+not run Flash installers again for routine updates — replace only `G100DLDR.BIN` and optional `NOVALUTS.BIN` on the
+card and preserve `NOVA.CFG`.
 
 ## Restoring the camera
 
@@ -151,10 +157,10 @@ boots normally and can enter its official update prompt; it is **not** an indepe
 
 ## Release scope
 
-The v0.908 application is hardware-tested by the maintainer. Static package checks and installer state-machine tests
-pass offline. The new host commands and packaged Flash update sequence are still undergoing hardware acceptance as this
-exact release package. See [developer/TESTPLAN.md](../developer/TESTPLAN.md) for the R3 acceptance checklist before
-claiming this route fully tested.
+The **V0.91 Preview** application (Standard and S9 Menu Beta) and the **full Persistent Flash closed-loop workflow**
+(`flash-card` + `flash-key` → container 1.51 → container 1.52 → container 1.53 official restore) have been **verified
+end-to-end on real DC-G100D V1.5 hardware by the maintainer**, alongside all offline static package checks and
+installer state-machine tests. See [developer/TESTPLAN.md](../developer/TESTPLAN.md) for the test matrix.
 
 ---
 
@@ -187,7 +193,8 @@ claiming this route fully tested.
 ## 环境要求与已签名资源
 
 - 完成[首次安装](installation-first-time.md)中的 Windows/Python/Zadig 准备工作。本候选版本的安装脚本仅面向 Windows x64。
-- 克隆后执行 `git lfs install`，再执行 `git lfs pull`；或者将三个 Release 附件放到 `installer/flash_assets/{key,loader,restore}/G100DV15.bin`。
+- **首选方式**：从 **GitHub Release 附件**下载 **`flash-assets-v1.5.zip`** 并直接解压到仓库根目录，三个签名容器会自动落位到 `installer/flash_assets/{key,loader,restore}/G100DV15.bin`（避免 Git LFS 流量限额，也避免直接点 Download ZIP 拿到 130 字节占位文件）。
+- SD 卡务必先在**相机内格式化**（确保根目录存在 `DCIM` 文件夹；仅在电脑上格式化的空卡会被 `flash-card` 安全拦截）。
 - `python -B installer/g100d_installer.py flash-card` 会在复制前后按清单校验所选包、核心应用和可选包。仅凭文件名并不足以获得信任。
 - [`installer/project_public_key.json`](../installer/project_public_key.json) 仅保存公开坐标和 64 字节小端公钥点。它没有签发新固件的能力。其中没有 AES 内容密钥，也没有私有签名标量。
 - 电池电量充足；读卡器和 USB 连接可靠；未连接相机传输应用程序；根目录中只应有当前步骤所需的更新文件。请从原厂 V1.5 开始。对于已经修改过的相机，不要重复执行前面的阶段。
@@ -212,7 +219,7 @@ python -B installer/g100d_installer.py flash-card --step key --sd E:\
 python -B installer/g100d_installer.py flash-key
 ```
 
-该命令**仅为 R2**。它会检查两个 V1.5 版本半字，并读取 `0x05232C00` 处的 1 KiB 块。`0x05232C32` 处的 64 字节必须是已知的 Panasonic V1.5 公钥，或已是项目公钥。出现任何其他值，或版本锚点不匹配，都会在写入前中止。前一种情况下，它会写入 32 个半字，并回读整个块；整个过程共使用 36 条命令。该命令不会调用升级器。
+该命令**仅为 R2**，采用与 RAM 模式相同的**分两轮断点续传写入（16 + 16 半字，每轮 ≤20 条 USB 命令）**，稳稳落在工程通道安全预算内。它会检查两个 V1.5 版本半字并读取 `0x05232C00` 处的 1 KiB 块：`0x05232C32` 起 64 字节中每个半字都必须等于已知 Panasonic V1.5 原厂公钥或目标项目公钥，遇到任何未知字节或版本锚点不匹配都会在写入前中止。第一轮写完 16 个半字并回读后，**不要拔出电池**，只需拨电源开关 OFF→ON 重进工程模式即可续写剩余 16 个半字并完成整块回读校验。该命令不会调用升级器。
 
 成功之后：
 
@@ -238,7 +245,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 3. 重启后，持久化加载器现在能找到 `G100DLDR.BIN`；应出现 NOVA 的启动提示。按住已配置的进入键（默认 `DISP.`）打开菜单。
 4. 检查正常拍照/回放；屏幕显示的固件版本预计仍为原厂 V1.5，程序版本戳保持不变。如果原厂相机功能正常，但 NOVA 没有出现，请关机、拔出电池、移除 NOVA 应用程序或存储卡，并回到原厂启动路径。校验存储卡和哈希。
 
-阶段 2 成功后，日常更新时不要再运行 Flash 安装器。只需替换存储卡上的 `G100DLDR.BIN` 和可选的 `NOVALUTS.BIN`；保留 `NOVA.CFG`。
+阶段 2 成功后，建议删除 SD 卡根目录的 `G100DV15.bin` 以免日后误触升级提示。日常更新时不要再运行 Flash 安装器，只需替换存储卡上的 `G100DLDR.BIN` 和可选的 `NOVALUTS.BIN`，并保留 `NOVA.CFG`。
 
 ## 恢复相机
 
@@ -268,5 +275,5 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 
 ## 发布范围
 
-v0.908 应用程序已由维护者通过实机验收。静态包检查和安装器状态机测试已在离线环境通过。仅新的主机端命令和封装后的 Flash 更新流程在当前这一确切发布包中仍待实机验收。在声称这条路线已全面测试之前，请查阅 [developer/TESTPLAN.md](../developer/TESTPLAN.md) 中的 R3 验收清单。
+**V0.91 Preview** 应用（标准版与 S9 菜单 Beta 版）以及**持久化 Flash 全流程闭环**（`flash-card` + `flash-key` → 1.51 公钥包 → 1.52 加载器包 → 1.53 恢复官方包）均已由项目维护者在 **DC-G100D 原厂 V1.5 实机上完成端到端测试验收**，并全部通过离线静态包校验与安装器状态机测试。详情见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 
