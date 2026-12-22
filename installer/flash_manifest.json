@@ -42,11 +42,11 @@
   "app_assets": [
     {
       "id": "app",
-      "relative_path": "dist/firmware-v0.91/G100DLDR.BIN",
+      "relative_path": "dist/firmware-v0.91/beta/G100DLDR.BIN",
       "target_name": "G100DLDR.BIN",
-      "version": "V0.91 Preview",
-      "size": 395464,
-      "sha256": "ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4",
+      "version": "V0.91 Preview (S9 Menu Beta)",
+      "size": 395468,
+      "sha256": "8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e",
       "required_for_boot": true
     },
     {
