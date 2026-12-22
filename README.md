@@ -271,10 +271,11 @@ The preview assets are in this repository; no separate installer app is required
 | [`docs/`](docs/) | User guide, route details, screenshots and troubleshooting |
 | [`tools/release/`](tools/release/) | Changelog and maintainer release checklist |
 
-The three signed Flash containers in `installer/flash_assets/` are ~100.5 MiB each and marked for **Git LFS**. Run
-`git lfs install` then `git lfs pull` after cloning. If a release distributes them as GitHub Release attachments, put
-them back under `installer/flash_assets/{key,loader,restore}/G100DV15.bin`; `flash-card` verifies the manifest. The RAM
-route needs only the small files in `dist/` and does not require the Flash containers.
+The three signed Flash containers (~100.5 MiB each) are distributed primarily as **`flash-assets-v1.5.zip`** in the
+**GitHub Release attachments** (recommended — does not consume Git LFS bandwidth and avoids 130-byte LFS pointer files
+from GitHub's *Download ZIP*). Extract `flash-assets-v1.5.zip` into the repository root so the files sit at
+`installer/flash_assets/{key,loader,restore}/G100DV15.bin`; `flash-card` verifies their SHA-256 against the manifest.
+The RAM route needs only the small files in `dist/` and does not require the Flash containers.
 
 ## Firmware key material and responsible redistribution
 
@@ -652,7 +653,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 | [`docs/`](docs/) | 用户指南、两条路线、截图、排错 |
 | [`tools/release/`](tools/release/) | 更新记录与维护者发布检查表 |
 
-`installer/flash_assets/` 的三份已签名 Flash 容器各约 100.5 MiB，用 **Git LFS** 管理。克隆后执行 `git lfs install`、`git lfs pull`；若从 GitHub Release 附件分发，请放回 `installer/flash_assets/{key,loader,restore}/G100DV15.bin`，`flash-card` 会核对清单。**RAM 路线只需要 `dist/` 中的小文件，不要求下载三份 Flash 容器。**
+三份已签名 Flash 容器（各约 100.5 MiB）**首选从 GitHub Release 附件下载 `flash-assets-v1.5.zip`**（不占 Git LFS 流量，也避免直接点 Download ZIP 拿到 130 字节的 LFS 占位文件）。下载后直接解压到仓库根目录，即可自动落位到 `installer/flash_assets/{key,loader,restore}/G100DV15.bin`，`flash-card` 会自动核对 SHA-256。**RAM 路线只需要 `dist/` 中的小文件，不需要下载 Flash 容器。**
 
 ## 固件密钥与负责任再分发
 

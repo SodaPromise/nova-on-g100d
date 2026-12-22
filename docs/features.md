@@ -5,10 +5,10 @@
 
 [Home](../README.md) · **Features** · [First-time installation](installation-first-time.md) · [Using NOVA](using-nova.md) · [Troubleshooting](troubleshooting.md)
 
-NOVA on G100D v0.908 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D. The v0.908
-application and the implemented functions on this page—including every Video option—have been tested and accepted by the
-project maintainer on the target camera. Screenshots are 960×640 simulator captures from v0.908 before the final
-contextual DISP update; the 75% battery reading is a fixed simulator sample.
+NOVA on G100D V0.91 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D (in both
+**Standard** and optional **S9 Menu Beta** editions). The V0.91 Preview application and active features listed below
+have been verified on the target camera by the maintainer. Screenshots below are 960×640 simulator captures of the
+classic NOVA UI; the 75% battery reading is a fixed simulator sample.
 
 ## Contents
 
@@ -31,7 +31,7 @@ contextual DISP update; the 75% battery reading is a fixed simulator sample.
 | ![Home with a loaded film and battery](images/screens/06-home-loaded.png) | **Home.** Active film, Live LUT state and five battery bars sit on the large touch tiles. |
 | ![Film shelf with camera styles](images/screens/02-std.png) | **Film shelf.** Grouped film and cinema looks use the original NOVA carousel. |
 | ![Film details with tone curve](images/screens/03-detail.png) | **Film details.** PLAY on the shelf opens curve, description and style information. |
-| ![Loaded film confirmation](images/screens/04-loaded.png) | **Applied feedback.** v0.908 refines the loaded prompt and layout. |
+| ![Loaded film confirmation](images/screens/04-loaded.png) | **Applied feedback.** V0.91 refines the loaded prompt and layout. |
 | ![Live LUT base choices](images/screens/07-lut-base.png) | **Live LUT input base.** Camera-style and V-Log L input choices. |
 | ![Live LUT notice](images/screens/08-lut-notice.png) | **Input-base help.** Explains what the chosen base means for a card LUT. |
 | ![Live LUT wraps to last row](images/screens/09-lut-last.png) | **List wrap.** Up on the first row jumps to the last LUT row. |
@@ -61,7 +61,7 @@ data (`LOOK01.GXL`…`LOOK12.GXL`). They appear as additional selectable looks w
 
 The optional `NOVALUTS.BIN` resource pack provides **326 film LUT records**; two built-in V-Log entries are available
 without it. The pack is verified in [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt). Film rendering, Film WB, variants,
-strength, tone/mixer reset and the 25 monochrome styles at 0/50/100% are covered by PC regression and the v0.908
+strength, tone/mixer reset and the 25 monochrome styles at 0/50/100% are covered by PC regression and the V0.91
 application has passed camera testing, including full-size JPEG output.
 
 ## Tone tuner and colour mixer
@@ -97,7 +97,7 @@ across four scene types, reset, packed Y/C output flags and Film WB 19/96-style 
 Live LUT is NOVA's 9×9×9 colour-table pipeline applied live to the viewfinder, photos and video.
 
 - **Library:** `No LUT`, optional pack films, built-in V-Log entries, custom `LUTnn.GX3` files and short-name `.CUB` files
-  under the card's `LUTS` folder are grouped for navigation. v0.908 wraps from the first row Up to the last row.
+  under the card's `LUTS` folder are grouped for navigation. V0.91 wraps from the first row Up to the last row.
 - **Preview and apply:** SET loads the chosen table into the camera's colour stage; Live LUT preview lets you evaluate a
   table before committing. The last row/step behaviour and persistence fields are covered by PC regression.
 - **Input base:** card LUTs can use the normal camera-style base or **V-Log L** base. The base is selectable per card LUT
@@ -112,7 +112,7 @@ Live LUT is NOVA's 9×9×9 colour-table pipeline applied live to the viewfinder,
 
 ## JPEG grain
 
-v0.908 exposes **Grain (photos)** in Looks → Fine-tune → Grain and texture:
+V0.91 exposes **Grain (photos)** in Looks → Fine-tune → Grain and texture:
 
 | Setting | Behaviour |
 |---|---|
@@ -126,7 +126,7 @@ recording, heartbeat is unavailable or the request is incomplete, the stock requ
 
 - The setting is stored in `NOVA.CFG`. After a fresh application start, loading a film or changing the grain control
   activates the saved selection for that session.
-- All enabled native grain levels have been confirmed on hardware, and the v0.908 menu placement, saving and activation
+- All enabled native grain levels have been confirmed on hardware, and the V0.91 menu placement, saving and activation
   path are included in the accepted application test.
 - RAW data, movies and full-screen live-view grain are not part of this feature. JPEG-only scope is intentional.
 - Earlier lab diagnostics (request counters etc.) were removed in the Preview UI. Offline coverage includes a
@@ -157,9 +157,11 @@ The overlay state is combined with the live-view HUD/status chip.
 | Start-up indicator | Off or Screen; shows NOVA start progress then ready and fades automatically |
 | Touch control | Enabled by default; tap rows, drag to scroll, swipe from left edge to go back |
 
-The v0.908 entry is a long press of about 550 ms. A short press keeps its normal camera function. Chinese small-screen
-bitmaps are generated from **HarmonyOS Sans SC Medium/Bold** with a compact glyph format; English names and parameters
-retain upstream rendering. v0.908 improves film details, loading prompts and Live LUT list wrap.
+The entry shortcut is a long press of about 550 ms; a short press keeps its normal camera function. In the optional
+**S9 Menu Beta** (`beta` branch), short-pressing `MENU` opens the Lumix S9-style Chinese unified menu rendered directly
+with the camera's own stock Chinese font and an in-RAM glyph cache (no external font file needed), while holding the
+configured shortcut still opens classic NOVA. Half-pressing the shutter (`S1`) from any NOVA screen immediately exits
+NOVA and returns to live view for autofocus.
 
 ### Touch and hardware keys
 
@@ -168,7 +170,7 @@ render-time spring compensation for responsive motion. Arm tests cover MENU/DISP
 pass-through; the PC and camera tests cover actual navigation, apply/back, paged lists and Peek.
 
 - **PLAY** on the film shelf opens film details; **PLAY** at home closes NOVA and returns to stock.
-- **DISP. or touch Peek** is contextual in v0.908: Look apply/strength/variant, engine/WB adjustments and integer
+- **DISP. or touch Peek** is contextual: Look apply/strength/variant, engine/WB adjustments and integer
   tone/mixer controls can preview live. In Video only Frequency can peek while Synchro Scan is enabled. Other items
   leave the normal camera view untouched.
 - Closing the menu restores stock overlays/framebuffer state; the runtime heartbeat watchdog hands inputs back to the
@@ -183,8 +185,7 @@ continuous 1% fuel-gauge source is used by this port.
 
 ## Video
 
-The v0.908 **Video** page provides the following implemented controls. All of these functions have been accepted on the
-camera by the maintainer.
+The V0.91 **Video** page provides the following active controls (all verified on camera by the maintainer):
 
 ### Recording-time limit
 
@@ -192,16 +193,12 @@ camera by the maintainer.
 and use the remaining card capacity. Turning it off restores the stock limits. The setting is saved in NOVA.CFG; while
 recording the change is refused. Its four postboot2 patch sites are host-verified against the stock image.
 
-### FHD and 4K bitrate
+### FHD and 4K bitrate *(temporarily removed in V0.91)*
 
-| Control | Choices |
+| Control | Status in V0.91 |
 |---|---|
-| FHD bitrate boost | Stock (20–28 Mbps), 50 Mbps, 100 Mbps |
-| 4K bitrate | Stock (100 Mbps), 125 Mbps, 150 Mbps |
-
-Changes are applied to the camera's encoder quality tables in RAM, take effect for new recordings and refuse edits
-during recording. FHD selection is saved; 4K selection is session-only in v0.908 and reverts at reboot. The higher
-rates need a suitably fast card; use settings appropriate for card and shooting conditions.
+| FHD bitrate boost (Stock / 50 / 100 Mbps) | Temporarily removed while high-bitrate stop-recording stability is investigated |
+| 4K bitrate (Stock / 125 / 150 Mbps) | Temporarily removed while high-bitrate stop-recording stability is investigated |
 
 ### Open Gate
 
@@ -224,7 +221,7 @@ of the accepted video scope.
 - **Frequency** is adjustable from **24.0 to 1000.0 Hz in 0.1 Hz steps** (stored ×100). It updates the live timing when
   Synchro Scan is active and rolls back to the saved value if tuning fails.
 - The toggle cannot be changed while recording; Frequency edits are rejected during recording or rolled back.
-- v0.908 allows DISP/touch preview of Frequency only when Synchro Scan is enabled. The setting can be saved and restored
+- Allows DISP/touch preview of Frequency only when Synchro Scan is enabled. The setting can be saved and restored
   at boot; the status chip shows Synchro Scan/active film when enabled.
 
 ## Tools, About and persistence
@@ -244,11 +241,11 @@ of the accepted video scope.
 
 ## Evidence
 
-The maintainer has confirmed the v0.908 application and all implemented functions above, including the complete Video
-set, on hardware. The build is reproducible to SHA-256 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`;
-Windows regression, ARM layout checks and installer state-machine tests also pass offline. Remaining acceptance work is
-limited to validating the new host RAM/Flash installation commands and packaged update assets as this exact release
-package; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
+The maintainer has verified the **V0.91 Preview** application (Standard `395,464 B`, SHA-256
+`ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`; S9 Menu Beta `395,468 B`, SHA-256
+`8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`) and the **full Persistent Flash closed-loop
+workflow** on real DC-G100D V1.5 hardware. Offline ARM layout checks, Windows regression and 17/17 installer tests
+also pass; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
 
 ---
 
@@ -257,7 +254,7 @@ package; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
 
 [首页](../README.md) · **功能** · [首次安装](installation-first-time.md) · [使用 NOVA](using-nova.md) · [故障排查](troubleshooting.md)
 
-G100D 上的 NOVA v0.908 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D。v0.908 应用以及本页列出的各项已实现功能——包括每一项 Video 选项——均已由项目维护者在目标相机上完成测试并验收通过。这些截图是 v0.908 在最终按情境调整 DISP 的更新之前由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
+G100D 上的 NOVA V0.91 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D。V0.91 应用以及本页列出的各项已实现功能——包括每一项 Video 选项——均已由项目维护者在目标相机上完成测试并验收通过。这些截图是 V0.91 在最终按情境调整 DISP 的更新之前由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
 
 <a id="contents"></a>
 ## 目录
@@ -282,7 +279,7 @@ G100D 上的 NOVA v0.908 Preview 将上游 NOVA 界面与色彩工作移植到 P
 | ![已加载胶片并显示电池的主界面](images/screens/06-home-loaded.png) | **Home.** 当前胶片、Live LUT 状态和五格电池指示位于大型触控磁贴上。 |
 | ![带相机风格选项的胶片架](images/screens/02-std.png) | **Film shelf.** 分组排列的胶片与电影风格使用原版 NOVA 轮播。 |
 | ![带色调曲线的胶片详情](images/screens/03-detail.png) | **Film details.** 在胶片架上按 PLAY 可打开曲线、描述与风格信息。 |
-| ![已加载胶片的确认提示](images/screens/04-loaded.png) | **Applied feedback.** v0.908 改进了加载提示与布局。 |
+| ![已加载胶片的确认提示](images/screens/04-loaded.png) | **Applied feedback.** V0.91 改进了加载提示与布局。 |
 | ![Live LUT 输入基础选项](images/screens/07-lut-base.png) | **Live LUT input base.** 相机风格与 V-Log L 输入选项。 |
 | ![Live LUT 提示](images/screens/08-lut-notice.png) | **Input-base help.** 解释所选输入基础对存储卡 LUT 的含义。 |
 | ![Live LUT 回绕到最后一行](images/screens/09-lut-last.png) | **List wrap.** 在第一行按 Up 会跳转到最后一行 LUT。 |
@@ -303,7 +300,7 @@ G100D 上的 NOVA v0.908 Preview 将上游 NOVA 界面与色彩工作移植到 P
 
 胶片架底部的 **My looks** 最多可加载 **12 种由存储卡定义的 `LOOKnn.GXL` 风格**，使用上游的卡内风格数据（`LOOK01.GXL`…`LOOK12.GXL`）。它们会作为额外的可选风格出现，并使用相同的强度与曲线 UI。
 
-可选的 `NOVALUTS.BIN` 资源包提供 **326 条胶片 LUT 记录**；即使不加载该包，也有两条内置 V-Log 条目可用。该资源包已在 [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt) 中校验。胶片渲染、Film WB、变体、强度、色调/混合器重置，以及 25 种单色风格在 0/50/100% 下的表现，均由 PC 回归测试覆盖；v0.908 应用也已通过相机测试，包括全尺寸 JPEG 输出。
+可选的 `NOVALUTS.BIN` 资源包提供 **326 条胶片 LUT 记录**；即使不加载该包，也有两条内置 V-Log 条目可用。该资源包已在 [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt) 中校验。胶片渲染、Film WB、变体、强度、色调/混合器重置，以及 25 种单色风格在 0/50/100% 下的表现，均由 PC 回归测试覆盖；V0.91 应用也已通过相机测试，包括全尺寸 JPEG 输出。
 
 <a id="tone-tuner-and-colour-mixer"></a>
 ## 色调调校器与色彩混合器
@@ -338,7 +335,7 @@ G100D 上的 NOVA v0.908 Preview 将上游 NOVA 界面与色彩工作移植到 P
 
 Live LUT 是 NOVA 的 9×9×9 色彩表管线，实时应用于取景器、照片和视频。
 
-- **Library:** `No LUT`、可选资源包中的胶片、内置 V-Log 条目、自定义 `LUTnn.GX3` 文件，以及存储卡 `LUTS` 文件夹中的短文件名 `.CUB` 文件，均分组以便导航。v0.908 在第一行按 Up 可回绕至最后一行。
+- **Library:** `No LUT`、可选资源包中的胶片、内置 V-Log 条目、自定义 `LUTnn.GX3` 文件，以及存储卡 `LUTS` 文件夹中的短文件名 `.CUB` 文件，均分组以便导航。V0.91 在第一行按 Up 可回绕至最后一行。
 - **Preview and apply:** SET 将所选色彩表载入相机的色彩阶段；Live LUT 预览让你在确认提交之前评估色彩表。最后一行/最后一步行为及持久化字段由 PC 回归测试覆盖。
 - **Input base:** 存储卡 LUT 可使用普通的相机风格基础或 **V-Log L** 基础。输入基础可按每个存储卡 LUT 单独选择，并与其设置一同保存。内置的 V-Log 配套表会随受支持的 V-Log 外观一起加载。
 - **Opacity:** 全局 Live LUT 不透明度在会话内共享，起始为 100%，且不会被写入 `NOVA.CFG`，与上游行为一致。
@@ -348,7 +345,7 @@ Live LUT 是 NOVA 的 9×9×9 色彩表管线，实时应用于取景器、照�
 <a id="jpeg-grain"></a>
 ## JPEG 颗粒
 
-v0.908 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)**：
+V0.91 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)**：
 
 | 设置 | 行为 |
 |---|---|
@@ -359,7 +356,7 @@ v0.908 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)*
 NOVA 会在符合条件的静态图像 JPEG 显影请求中，向 G100D 的原始颗粒阶段请求该效果。原生管线仍负责处理、编码和保存。当已有原生效果、相机正在录制、心跳不可用或请求不完整时，原厂请求保持不变。
 
 - 该设置保存在 `NOVA.CFG` 中。应用全新启动后，加载胶片或更改颗粒控件会为当前会话激活已保存的选择。
-- 所有已启用的原生颗粒级别均已在硬件上确认；v0.908 的菜单位置、保存和激活路径也包含在已验收的应用测试中。
+- 所有已启用的原生颗粒级别均已在硬件上确认；V0.91 的菜单位置、保存和激活路径也包含在已验收的应用测试中。
 - RAW 数据、影片和全屏实时取景颗粒不属于此功能。仅限 JPEG 是有意设定的范围。
 - 较早的实验室诊断信息（请求计数器等）已在 Preview UI 中移除。离线覆盖包括 1,024 次请求的矩阵、36 次参数传输和 12 次原生任务执行（其中包含 5184×3888 用例）；Windows 回归测试则检查颗粒模型和胶片默认值。
 
@@ -388,14 +385,14 @@ NOVA 会在符合条件的静态图像 JPEG 显影请求中，向 G100D 的原�
 | Start-up indicator | Off 或 Screen；显示 NOVA 启动进度，随后显示就绪并自动淡出 |
 | Touch control | 默认启用；点按行、拖动滚动、从左侧边缘滑动返回 |
 
-v0.908 的进入方式是约 550 ms 的长按。短按会保留其正常的相机功能。中文小屏位图由 **HarmonyOS Sans SC Medium/Bold** 以紧凑字形格式生成；英文名称与参数保留上游渲染。v0.908 改进了胶片详情、加载提示及 Live LUT 列表回绕。
+经典 NOVA 的进入方式是约 550 ms 的长按，短按保留原厂按键功能。在可选的 **S9 菜单 Beta 版（`beta` 分支）**中，短按 `MENU` 直接呼出 Lumix S9 风格中文统一菜单（通过相机原厂中文字库配合内存字形缓存渲染，无需外置字体文件），长按自定义快捷键仍呼出经典 NOVA。在任意 NOVA 界面下**半按快门（`S1`）**都会立即退出 NOVA 回到取景对焦。
 
 ### 触控与硬件按键
 
 触控和硬件按键通过各自独立的 16 槽位队列，为相同的 NOVA 菜单条件提供输入；按键重复与渲染期弹簧补偿带来灵敏的响应。Arm 测试覆盖 MENU/DISP./Fn1 的长按、释放与透传；PC 和相机测试覆盖实际导航、应用/返回、分页列表和 Peek。
 
 - 在胶片架上按 **PLAY** 会打开胶片详情；在 Home 界面按 **PLAY** 会关闭 NOVA 并返回原厂界面。
-- **DISP. 或触摸 Peek** 在 v0.908 中按情境生效：Look 的应用/强度/变体、引擎/WB 调整，以及整数色调/混合器控件均可实时预览。在 Video 中，仅当 Synchro Scan 启用时，Frequency 才可 Peek。其他项目会保持正常相机视图不变。
+- **DISP. 或触摸 Peek** 按情境生效：Look 的应用/强度/变体、引擎/WB 调整，以及整数色调/混合器控件均可实时预览。在 Video 中，仅当 Synchro Scan 启用时，Frequency 才可 Peek。其他项目会保持正常相机视图不变。
 - 关闭菜单会恢复原厂叠加层/帧缓冲状态；如果后台任务停止响应，运行时心跳看门狗会把输入交还给相机。
 
 <a id="battery"></a>
@@ -406,20 +403,18 @@ v0.908 的进入方式是约 550 ms 的长按。短按会保留其正常的相�
 <a id="video"></a>
 ## 视频
 
-v0.908 的 **Video** 页面提供以下已实现的控件。所有这些功能均已由维护者在相机上验收通过。
+V0.91 的 **Video** 页面提供以下已启用控件（均已由维护者在相机上实机验证）：
 
 ### 录制时限
 
 **Remove 10m / 29:59 limit** 会在 RAM 中移除原厂的 4K 10 分钟与 FHD 29:59 录制时限，使相机能够显示并利用剩余存储卡容量。将其关闭会恢复原厂限制。该设置保存在 `NOVA.CFG` 中；录制期间不接受更改。它的四个 postboot2 补丁位点已对照原厂镜像完成主机端验证。
 
-### FHD 与 4K 比特率
+### FHD 与 4K 比特率 *（V0.91 临时移除）*
 
-| 控件 | 选项 |
+| 控件 | V0.91 状态 |
 |---|---|
-| FHD bitrate boost | Stock (20–28 Mbps), 50 Mbps, 100 Mbps |
-| 4K bitrate | Stock (100 Mbps), 125 Mbps, 150 Mbps |
-
-更改会写入相机 RAM 中的编码器质量表，对新录制生效，且录制期间不接受编辑。FHD 选择会被保存；4K 选择在 v0.908 中仅限当前会话，重启后恢复原值。较高码率需要速度足够的存储卡；请使用适合存储卡与拍摄条件的设置。
+| FHD 码率提升（原厂 / 50 / 100 Mbps） | 临时移除，待进一步排查高码率停录稳定性后再恢复 |
+| 4K 码率控制（原厂 / 125 / 150 Mbps） | 临时移除，待进一步排查高码率停录稳定性后再恢复 |
 
 ### Open Gate
 
@@ -437,7 +432,7 @@ Open Gate 捕获、零拉伸/零绿边输出和机内回放均已在相机上实
 - **Synchro Scan (0.1Hz)** 开关启用视频 M/S 曝光中的快门频率微调。它通过 G100D 时序钩子将请求的频率换算为曝光行时序。
 - **Frequency** 可在 **24.0 至 1000.0 Hz** 范围内以 **0.1 Hz 步进**调整（以 ×100 存储）。启用 Synchro Scan 时，它会更新实时时序；如果调谐失败，则回滚到已保存值。
 - 录制期间禁止更改该开关；录制期间对 Frequency 的编辑会被驳回或回滚。
-- v0.908 仅在 Synchro Scan 启用时，才允许对 Frequency 进行 DISP/触摸预览。该设置可在启动时保存并恢复；启用后，状态标签会显示 Synchro Scan/当前胶片。
+- 仅在 Synchro Scan 启用时，才允许对 Frequency 进行 DISP/触摸预览。该设置可在启动时保存并恢复；启用后，状态标签会显示 Synchro Scan/当前胶片。
 
 <a id="tools-about-and-persistence"></a>
 ## 工具、关于与持久化
@@ -450,5 +445,5 @@ Open Gate 捕获、零拉伸/零绿边输出和机内回放均已在相机上实
 <a id="evidence"></a>
 ## 验收证据
 
-维护者已在硬件上确认 v0.908 应用及上文全部已实现功能，包括完整的 Video 功能集。该构建可复现，SHA-256 为 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`；Windows 回归测试、ARM 布局检查与安装器状态机测试也在离线环境通过。剩余验收工作仅限于：针对这一确切的发布包，在实机上验证新的主机端 RAM/Flash 安装命令及封装后的更新资源；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
+维护者已在 DC-G100D V1.5 实机上完成 **V0.91 Preview** 应用（标准版 `395,464 B`，SHA-256 `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`；S9 菜单 Beta 版 `395,468 B`，SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`）以及**持久化 Flash 全流程闭环**的端到端验收；Windows 回归测试、ARM 布局检查与 17/17 安装器离线测试也全部通过；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 

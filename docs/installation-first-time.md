@@ -44,7 +44,7 @@ private signing key on your computer.
 
 | Camera / firmware | Status |
 |---|---|
-| Panasonic LUMIX **DC-G100D**, model **MC3231**, stock firmware **V1.5** (`0x0150`) | Target of both installers. The v0.908 application and all its implemented functions, including Video, are hardware-tested and accepted by the maintainer. The new unified host installer commands and packaged Flash update sequence are still undergoing hardware acceptance as this exact release package; see [`developer/TESTPLAN.md`](../developer/TESTPLAN.md). |
+| Panasonic LUMIX **DC-G100D**, model **MC3231**, stock firmware **V1.5** (`0x0150`) | Target of both installers. The **V0.91 Preview** application (Standard and S9 Menu Beta) and the **full Flash closed-loop workflow** (`flash-key` → 1.51 → 1.52 → 1.53 restore) have been hardware-tested and accepted end-to-end by the maintainer. Note: newer factory batches shipping with `0x0151` (V1.51) are deliberately refused by the version gate and are not supported yet. |
 | Any other G100D firmware version | Not supported. Offsets, version anchors and signed packages differ. The installer checks two V1.5 version words and refuses a mismatch before writing. |
 | DC-G100, GX80, GX85, GX9, S5 and other Lumix models | Not supported. Their files and installers are not interchangeable. |
 
@@ -83,8 +83,9 @@ not a substitute for checking that you picked up the right body.
 ## What you need
 
 - Panasonic LUMIX DC-G100D / MC3231 with stock firmware V1.5, battery charged to full, and a data-capable USB-C cable.
-- A camera-formatted SD card. Back up photos and existing `NOVA.CFG` first. For a clean first install, move any old
-  `NOVA.RUN` and old update packages off the card root.
+- A **camera-formatted SD card** (must contain a root `DCIM` directory; cards formatted only on a PC are refused as a
+  safety guard). Back up photos and existing `NOVA.CFG` first. For a clean first install, move any old `NOVA.RUN` and
+  old update packages off the card root.
 - **Windows 10 or 11 x64**, Python **3.12 x64**, and the pinned packages:
 
   ```powershell
@@ -96,9 +97,10 @@ not a substitute for checking that you picked up the right body.
   researchers who need it for interoperability work can request access from **sodaxunuo@gmail.com**.
 - [Zadig](https://zadig.akeo.ie/) for the one-time WinUSB binding of the service interface. No kernel driver is
   bundled by this repository. Do not install a driver package from an unknown source.
-- The repository cloned with its ordinary small assets. Only the Flash route additionally needs the three signed
-  containers in `installer/flash_assets/`: use `git lfs install` and `git lfs pull`, or place GitHub Release attachments
-  at those exact paths. `ram-card` and `ram` work without those large files.
+- The repository with its ordinary small assets. Only the Flash route additionally needs the three signed containers in
+  `installer/flash_assets/`: **download `flash-assets-v1.5.zip` from the GitHub Release attachments** and extract it
+  into the repository root (recommended — avoids Git LFS bandwidth caps and 130-byte LFS pointers from *Download ZIP*).
+  `ram-card` and `ram` work without those large files.
 
 ## Before connecting: temporary service mode and WinUSB
 
@@ -192,10 +194,10 @@ connect USB, wait for the installer's settle period and run:
 python -B installer/g100d_installer.py flash-key
 ```
 
-This R2 command reads the verifier block at `0x05232C00`. The 64-byte value at `0x05232C32` must be the known Panasonic
-V1.5 public key or already the project public key. It writes 32 halfwords only in the former case and reads the block
-back. An unknown key causes an immediate stop. **If writes were interrupted, power-cycle the camera so stock RAM is
-reloaded, then retry.**
+This R2 command stages the 32 halfwords of the project public key in **two resumable sessions (16 + 16 halfwords)**,
+matching the RAM route's safe command budget. Every halfword in `0x05232C32..0x05232C71` must be either the known
+Panasonic V1.5 public key or the project public key; any unknown byte causes an immediate stop. After the first 16
+halfwords, switch power **OFF→ON back into service mode without removing the battery** to finish the remaining 16.
 
 After success, unplug USB **without removing power**. Press the camera's **PLAYBACK** button, review the firmware-update
 prompt, and confirm on the camera. The camera updater now performs the first R3 write: signed container header version
@@ -242,22 +244,21 @@ first-step RAM key staging is repeated. See [Restoring the camera](flash-mode.md
 
 | Area | Evidence for this candidate |
 |---|---|
-| ARM application build | Reproducible from public source with ARM GNU Toolchain 10.2.1; 413,216 B, SHA-256 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`; trampolines and RAM bounds pass |
-| Windows PC regression | Passes LUT/resource pack, config and failure retry, grain, input/display, Open Gate guards and related checks in MinGW-w64 build |
-| New unified installer | 16/16 offline tests against simulated USB RAM and real asset hashes; no camera opened |
+| ARM application build | Reproducible from public source with ARM GNU Toolchain 10.2.1; V0.91 Preview Standard 395,464 B (SHA-256 `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`) and S9 Menu Beta 395,468 B (SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`); trampolines and RAM bounds pass |
+| Windows PC regression | Passes LUT/resource pack, config and failure retry, grain, input/display, OpenGate guards and related checks in MinGW-w64 build |
+| New unified installer | 17/17 offline tests against simulated USB RAM, resumable 2-session `flash-key`, LFS pointer guard and real asset hashes; no camera opened |
 | Flash containers | Static CRC32, project ECDSA P-256 signature, plaintext SHA-256 and official-program diff checks pass |
 | Unicorn ARM branch model | 12/12 branches on current application and 92-byte loader package; firmware APIs and file/display/RTOS behaviour modelled |
-| Physical camera | **v0.908 application accepted by the maintainer**, including UI, film/LUT/tone tools, JPEG grain, photo/playback behaviour and every implemented video function listed in [Features](features.md). Earlier RAM/persistent prototypes also ran on one V1.5 body. The new unified host installer commands and packaged Flash sequence remain to be re-accepted as this exact release package |
+| Physical camera | **V0.91 Preview application (Standard & S9 Menu Beta) and full Persistent Flash closed-loop workflow (`flash-key` → 1.51 → 1.52 → 1.53 restore) accepted end-to-end on real DC-G100D V1.5 hardware by the maintainer** |
 
-The application is already hardware-tested. The remaining checks for the new host installer and packaged Flash
-sequence are listed in [developer/TESTPLAN.md](../developer/TESTPLAN.md); offline results do not replace that installer
-acceptance.
+Both the V0.91 Preview application and the Flash installer closed-loop sequence have been verified on hardware by the
+maintainer. See [developer/TESTPLAN.md](../developer/TESTPLAN.md) for the full offline and hardware test matrix.
 
 ## After installing
 
 - Keep `G100DLDR.BIN`, optional `NOVALUTS.BIN`, `NOVA.CFG` and personal LUT files at the SD root / documented folders.
-- v0.908 settings save on idle without recording/menu activity; `NOVA.NEW` is the verified fallback. Preserve both
-  when updating if you need settings.
+- V0.91 settings save on idle without recording/menu activity; `NOVA.NEW` is the verified fallback. Preserve both
+  when updating if you need settings. After Stage 2 Flash finishes, delete `G100DV15.bin` from the SD card root.
 - Use only the configured entry key and read [Using NOVA](using-nova.md).
 - Report issues with the fields in [Troubleshooting](troubleshooting.md#still-stuck): firmware, route, exact
   step, SD contents and reproducible behaviour. Do not send private keys or a full card image containing personal data.
@@ -301,7 +302,7 @@ acceptance.
 
 | 相机 / 固件 | 状态 |
 |---|---|
-| Panasonic LUMIX **DC-G100D**、型号 **MC3231**、原厂固件 **V1.5**（`0x0150`） | 两个安装器均以此为目标配置。v0.908 应用程序及其全部已实现功能（包括 Video）均已实机测试，并通过维护者验收。作为这一确切发布包，新的统一主机安装器命令和封装 Flash 更新序列仍在进行硬件验收；见 [`developer/TESTPLAN.md`](../developer/TESTPLAN.md)。 |
+| Panasonic LUMIX **DC-G100D**、型号 **MC3231**、原厂固件 **V1.5**（`0x0150`） | 两个安装器均以此为目标配置。**V0.91 Preview** 应用（标准版与 S9 菜单 Beta 版）以及**持久化 Flash 全流程闭环**（`flash-key` → 1.51 → 1.52 → 1.53 恢复）均已由维护者在实机上完成端到端验收。注意：新批次出厂预装 `0x0151`（V1.51）的机身会被版本锚点安全拦截，目前暂不支持。 |
 | 任何其他 G100D 固件版本 | 不受支持。偏移量、版本锚点和签名包均不同。安装器会检查两个 V1.5 版本字，并在写入前拒绝不匹配的情况。 |
 | DC-G100、GX80、GX85、GX9、S5 及其他 Lumix 型号 | 不受支持。它们的文件和安装器不可互换。 |
 
@@ -326,7 +327,7 @@ acceptance.
 ## 你需要准备什么
 
 - Panasonic LUMIX DC-G100D / MC3231，运行原厂固件 V1.5，电池充满，以及一根支持数据传输的 USB-C 线缆。
-- 一张经相机格式化的 SD 卡。先备份照片和现有 `NOVA.CFG`。为进行干净的首次安装，请将任何旧的 `NOVA.RUN` 和旧更新包移出存储卡根目录。
+- 一张**经相机格式化**的 SD 卡（根目录必须有 `DCIM` 文件夹；仅在电脑上格式化的空卡会被脚本安全拦截）。先备份照片和现有 `NOVA.CFG`。为进行干净的首次安装，请将任何旧的 `NOVA.RUN` 和旧更新包移出存储卡根目录。
 - **Windows 10 或 11 x64**、Python **3.12 x64**，以及以下锁定版本的包：
 
   ```powershell
@@ -335,7 +336,7 @@ acceptance.
 
   这会安装 PyUSB 1.3.1 和 libusb-package 1.0.30.1。两条用户路线均不需要私钥、固件解密密钥、Capstone 或 pypdf。本项目不随仓库分发 G100D 原厂固件解密密钥；确因互操作性研究需要该密钥的研究者，可发邮件至 **sodaxunuo@gmail.com** 申请。
 - [Zadig](https://zadig.akeo.ie/) 用于对服务接口进行一次性 WinUSB 绑定。本仓库不捆绑任何内核驱动程序。不要从未知来源安装驱动程序包。
-- 以包含常规小型资源的方式克隆仓库。只有 Flash 路线额外需要 `installer/flash_assets/` 中的三个签名容器：运行 `git lfs install` 和 `git lfs pull`，或者将 GitHub Release 附件放到这些确切路径。`ram-card` 和 `ram` 在没有这些大文件的情况下也能工作。
+- 常规小型资源随仓库附带。只有 Flash 路线额外需要 `installer/flash_assets/` 中的三个签名容器：**推荐直接从 GitHub Release 附件下载 `flash-assets-v1.5.zip`** 并解压到仓库根目录（不占 Git LFS 流量，也避免点 Download ZIP 拿到 130 字节占位文件）。`ram-card` 和 `ram` 不需要这些大文件。
 
 ## 连接之前：临时服务模式与 WinUSB
 
@@ -408,7 +409,7 @@ python -B installer/g100d_installer.py flash-card --step key --sd E:\
 python -B installer/g100d_installer.py flash-key
 ```
 
-这条 R2 命令读取 `0x05232C00` 处的验证器块。`0x05232C32` 处的 64 字节值必须是已知的 Panasonic V1.5 公钥，或已经是项目公钥。仅在前一种情况下，它才写入 32 个半字，并回读该块。遇到未知密钥会立即停止。**如果写入被中断，请重启相机以重新加载原厂 RAM，然后重试。**
+这条 R2 命令将 32 个公钥半字**分两轮断点续传写入（16 + 16 半字，每轮 ≤20 条 USB 命令）**，与 RAM 路线保持同等安全预算。`0x05232C32..0x05232C71` 处每个半字都必须等于已知 Panasonic V1.5 公钥或目标项目公钥，遇到任何未知字节都会立即停止。第一轮写完 16 个半字后，**不要拔出电池**，按提示拨电源开关 OFF→ON 重进工程模式即可续写剩余 16 个半字并回读校验。
 
 成功后，拔下 USB，**不要断开电源**。按相机的 **PLAYBACK** 按钮，查看固件更新提示，并在相机上确认。相机更新程序现在执行第一次 R3 写入：签名容器头版本为 1.51，其程序有效载荷与官方 V1.5 的差异仅在于 64 字节公钥。让相机自行重启。确认相机仍可拍摄照片/回放。其显示的固件版本预计仍为原始 1.5，因为此包只更改验证器密钥和容器头，不更改程序版本标记。
 
@@ -438,19 +439,19 @@ python -B installer/g100d_installer.py flash-card --step restore --sd E:\
 
 | 领域 | 针对此候选版本的证据 |
 |---|---|
-| ARM 应用程序构建 | 可使用 ARM GNU Toolchain 10.2.1 从公开源码重现；413,216 B，SHA-256 `a0ede7275190e272e64422c560682f0ea36a3c3b69934e3aa85dba82755af469`；trampolines 和 RAM 边界检查通过 |
-| Windows PC 回归测试 | 在 MinGW-w64 构建中通过 LUT/资源包、配置与失败重试、颗粒、输入/显示、Open Gate 防护及相关检查 |
-| 新的统一安装器 | 针对模拟 USB RAM 和真实资源哈希的 16/16 项离线测试通过；未打开相机 |
+| ARM 应用程序构建 | 可使用 ARM GNU Toolchain 10.2.1 从公开源码重现；V0.91 Preview 标准版 395,464 B（SHA-256 `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4`）、S9 菜单 Beta 版 395,468 B（SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`）；trampolines 和 RAM 边界检查通过 |
+| Windows PC 回归测试 | 在 MinGW-w64 构建中通过 LUT/资源包、配置与失败重试、颗粒、输入/显示、OpenGate 防护及相关检查 |
+| 新的统一安装器 | 针对模拟 USB RAM、两轮断点续传 `flash-key`、LFS 占位检测和真实资源哈希的 17/17 项离线测试通过；未打开相机 |
 | Flash 容器 | 静态 CRC32、项目 ECDSA P-256 签名、明文 SHA-256 和官方程序差异检查均通过 |
 | Unicorn ARM 分支模型 | 在当前应用程序和 92 字节加载器包上覆盖 12/12 条分支；对固件 API 以及文件/显示/RTOS 行为进行了建模 |
-| 实体相机 | **v0.908 应用程序已在实机上通过维护者验收**，验收范围包括 UI（含构图叠加与设置）、胶片/LUT/色调工具、JPEG 颗粒、照片/回放行为，以及[功能](features.md)中列出的每一项已实现视频功能。早期的 RAM/持久化原型也在一台 V1.5 机身上运行过。作为这一确切发布包，新的统一主机安装器命令和封装 Flash 序列仍有待重新验收 |
+| 实体相机 | **V0.91 Preview 应用（标准版与 S9 菜单 Beta 版）及持久化 Flash 全流程闭环（`flash-key` → 1.51 → 1.52 → 1.53 恢复）均已由维护者在 DC-G100D V1.5 实机上端到端验收通过** |
 
-该应用程序已在实机上测试验收。新主机安装器和封装 Flash 序列的其余检查列于 [developer/TESTPLAN.md](../developer/TESTPLAN.md)；离线结果不能替代这项安装器验收。
+V0.91 Preview 应用本体与持久化 Flash 全流程闭环均已完成实机验收。完整测试矩阵见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 
 ## 安装之后
 
 - 将 `G100DLDR.BIN`、可选的 `NOVALUTS.BIN`、`NOVA.CFG` 和个人 LUT 文件保留在 SD 根目录 / 文档指定的文件夹中。
-- v0.908 的设置会在空闲且没有录制/菜单活动时保存；`NOVA.NEW` 是经验证的备用文件。更新时如需保留设置，请同时保留两者。
+- V0.91 的设置会在空闲且没有录制/菜单活动时保存；`NOVA.NEW` 是经验证的备用文件。更新时如需保留设置，请同时保留两者。阶段 2 Flash 刷完后建议删除卡根目录的 `G100DV15.bin`。
 - 仅使用已配置的进入按键，并阅读[使用 NOVA](using-nova.md)。
 - 报告问题时，请使用[故障排查](troubleshooting.md#still-stuck)中的字段：固件、路线、确切步骤、SD 内容以及可复现的行为。不要发送私钥或包含个人数据的完整存储卡镜像。
 

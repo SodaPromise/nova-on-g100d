@@ -152,26 +152,31 @@ class RamFlowTests(unittest.TestCase):
     def test_project_key_patch_is_exact_and_idempotent(self):
         mem = FakeMemory()
         self.assertEqual(inst.inspect_project_key(mem), "stock")
-        mem.cmd_count = 0
-        self.assertTrue(inst.patch_project_key(mem, write_delay=0))
-        self.assertEqual(mem.cmd_count, 36)  # 2 version reads + 2 key reads + 32 writes
+        results = []
+        for _ in range(2):
+            mem.cmd_count = 0
+            res = inst.advance_project_key(mem, write_delay=0)
+            results.append(res.state)
+            self.assertLessEqual(mem.cmd_count, 20, "keep each flash-key session well inside the unstable budget")
+        self.assertEqual(results, ["reboot_required", "installed"])
         self.assertEqual(len(mem.writes), 32)
         self.assertTrue(all(inst.KEY_RAM <= a < inst.KEY_RAM + 64 for a, _v in mem.writes))
         self.assertEqual(inst.inspect_project_key(mem), "project")
         before = len(mem.writes)
+        again = inst.advance_project_key(mem, write_delay=0)
+        self.assertEqual((again.state, len(mem.writes)), ("installed", before))
         self.assertFalse(inst.patch_project_key(mem, write_delay=0))
-        self.assertEqual(len(mem.writes), before)
         wrong = FakeMemory()
         wrong.versions[ri.VERSION_WORDS[0][0]] = b"\x51\x01"
         with self.assertRaisesRegex(inst.InstallError, "版本锚点"):
-            inst.patch_project_key(wrong, write_delay=0)
+            inst.advance_project_key(wrong, write_delay=0)
         self.assertEqual(wrong.writes, [])
 
     def test_unknown_verifier_key_refuses(self):
         mem = FakeMemory()
         mem._put(inst.KEY_BLK, inst.KEY_RAM, b"\x11" * 64)
         with self.assertRaisesRegex(inst.InstallError, "验签公钥"):
-            inst.patch_project_key(mem, write_delay=0)
+            inst.advance_project_key(mem, write_delay=0)
         self.assertEqual(mem.writes, [])
 
 
@@ -250,6 +255,23 @@ class FlashCardTests(unittest.TestCase):
             with self.assertRaisesRegex(inst.InstallError, "NOVA.RUN"):
                 inst.prepare_flash_card(root, "loader")
             inst.prepare_flash_card(root, "restore")
+
+    def test_lfs_pointer_gives_release_hint(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            ptr = base / "G100DV15.bin"
+            ptr.write_text(
+                "version https://git-lfs.github.com/spec/v1\n"
+                "oid sha256:362b4721507ff5942ab5aca05cc4f745c601a84008bb4f3abfe4797c36baedc9\n"
+                "size 105410048\n",
+                encoding="ascii",
+            )
+            with self.assertRaisesRegex(inst.InstallError, "flash-assets-v1.5.zip"):
+                inst._verify_asset(
+                    base,
+                    {"relative_path": "G100DV15.bin", "size": 105410048, "sha256": "0" * 64},
+                    "Flash 包",
+                )
 
 
 if __name__ == "__main__":

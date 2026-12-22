@@ -3,6 +3,24 @@
 **English** · [简体中文](#zh-cn)
 
 
+## V0.91 Preview (2026-12-22)
+
+### Dual release editions
+- **Standard (`main` branch)**: classic NOVA only (`G100DLDR.BIN`, 395,464 B); short `MENU` always opens the stock Panasonic menu.
+- **S9 Menu Beta (`beta` branch)**: adds the Lumix S9-style Chinese unified menu on short `MENU` (`beta/G100DLDR.BIN`, 395,468 B), while long-pressing the configured shortcut still opens classic NOVA. Both editions lock their menu mode independently of `NOVA.CFG`.
+
+### Fixes & improvements
+- Fixed a consistent freeze when switching back to the stock LUMIX `STD` Photo Style from any loaded film.
+- Added instant half-shutter (`S1`) exit from any NOVA screen back to live view and autofocus.
+- Temporarily removed unstable experimental high-bitrate video options (FHD bitrate boost and 4K bitrate control).
+- Unified `OpenGate` naming in the UI and reduced redundant live-view status chip redraws.
+- S9 Menu Beta renders Chinese text directly via the camera's own stock font service (UI-task serialized with an in-RAM glyph cache; no external font file needed), bridges 40 native sub-screens, fixes the cold-boot Photo Style exit reboot, and batches dirty-band flushes.
+
+### Installer & hardware acceptance
+- **Full Persistent Flash closed-loop workflow (`flash-key` → 1.51 → 1.52 → 1.53 official restore) verified end-to-end on real DC-G100D V1.5 hardware by the maintainer.**
+- Upgraded `flash-key` to two resumable sessions (`16 + 16` halfwords, ≤20 USB commands per session) matching the RAM route's safe budget.
+- Added Git LFS pointer detection in `flash-card` and switched Flash container distribution primarily to GitHub Release attachment `flash-assets-v1.5.zip` (17/17 offline installer tests passing).
+
 ## v0.908 Preview — release candidate packaging (2026-12-19)
 
 ### Installer and distribution
@@ -40,6 +58,24 @@
 
 <a id="zh-cn"></a>
 # 变更日志
+
+## V0.91 Preview（2026-12-22）
+
+### 双版本并行发布
+- **标准版（`main` 分支）**：仅保留经典 NOVA（`G100DLDR.BIN`，395,464 B），短按 `MENU` 始终进入松下原厂菜单。
+- **S9 菜单 Beta 版（`beta` 分支）**：短按 `MENU` 进入 Lumix S9 风格中文统一菜单（`beta/G100DLDR.BIN`，395,468 B），长按自定义快捷键仍进入经典 NOVA。两版各自锁定菜单模式，不受旧 `NOVA.CFG` 干扰。
+
+### 修复与改进
+- 修复任意胶片下切回 LUMIX 原厂 `STD` 格调固定卡死的问题；
+- 新增任意 NOVA 界面半按快门（`S1`）即时退出并返回取景对焦；
+- 临时移除不稳定的实验性高码率视频档位（FHD 码率提升与 4K 码率控制）；
+- 界面名称统一保留 `OpenGate`，减少取景状态条重复重绘；
+- S9 菜单 Beta 版通过 UI 任务串行化直接调用相机原厂中文字库（配合内存字形缓存，无需外置字体文件），接管 40 项原厂二级设置界面，修复冷开机进出「照片格调」触发重启的问题，并通过批量刷新提升过渡流畅度。
+
+### 安装器与实机验收
+- **持久化 Flash 全流程闭环（`flash-key` → 1.51 → 1.52 → 1.53 恢复官方）已由维护者在 DC-G100D 原厂 V1.5 实机上完成端到端验收。**
+- 将 `flash-key` 升级为两轮分批断点续传（`16 + 16` 半字，每轮 ≤20 条 USB 命令），与 RAM 路线保持同等安全预算。
+- 为 `flash-card` 增加 Git LFS 占位文件防呆提示，并将三份 Flash 签名包改为首选通过 GitHub Release 附件 `flash-assets-v1.5.zip` 分发（17/17 离线安装器测试通过）。
 
 ## v0.908 Preview — 发布候选版打包（2026-12-19）
 
