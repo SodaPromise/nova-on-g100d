@@ -51,7 +51,7 @@ static void rec_blend(const u8 *a, const u8 *b, int pct, u8 *out)      /* out = 
 }
 /* looks from the card: a:\LOOK01.GXL .. LOOK12.GXL made with tools/mklook.py ('GXL1', name[16], record[42], s16 saturation %) */
 int n_user_looks; static look user_looks[MAX_USER_LOOKS]; static char user_names[MAX_USER_LOOKS][17]; static short user_sat[MAX_USER_LOOKS];
-const look *look_get(int i) { return i <= n_looks ? &looks[i - 1] : &user_looks[i - 1 - n_looks]; }
+const look *look_get(int i) { if (i <= 0) return &looks[82]; return i <= n_looks ? &looks[i - 1] : &user_looks[i - 1 - n_looks]; }
 int look_count(void) { return n_looks + n_user_looks; }
 static void user_looks_scan(void)
 {
@@ -138,6 +138,7 @@ void feat_apply_look(void)
     if (vb) have_look = 0;
     const look *LK = have_look ? look_get(cfg.look) : 0;
     int lutfilm = LK && cfg.look <= n_looks && LK->lut >= 0;               /* build 2: base + LUT film */
+#ifndef __arm__
     const u8 *lrec = vb ? vlog_rec : have_look ? LK->rec : 0;
     int lstr = vb || lutfilm ? 100 : cfg.look_strength;                     /* a V-Log-base LUT brings its own curve; a LUT film's base is exact, Strength goes to its LUT */
     if (lrec || tone_active()) {                                    /* tone: look blended over each row's own curve, then the tuner */
@@ -158,6 +159,9 @@ void feat_apply_look(void)
     if (have_look) { if (cfg.look_colour || lutfilm) family_edit_all(5, fam_from_look, (void *)LK); look_on = 1; }
     if (cfg.look_sat && !cfg.live) family_edit_all(5, fam_sat, 0);
     if (mixer_active()) family_edit_all(5, fam_mixer, 0);
+#else
+    if (have_look) look_on = 1;
+#endif
     int film_missing = 0;
     if (lutfilm) { if (cfg.film_var < 0 || cfg.film_var > LK->nvar) cfg.film_var = 0; film_missing = !film_load(cfg.look, cfg.film_var); }
     companion_lut();
@@ -546,7 +550,11 @@ void feat_note(const char *m, u32 ms);
 /* ---------- live image engine: edits applied to every register image right before the hardware gets it ----------
  * The hook runs in the firmware's two image-processing tasks, possibly at the same time on two cores, once per job.
  * It only reads a "plan": an immutable block published through one pointer. A new plan is built in the other block. */
+#ifdef __arm__
+typedef struct { u32 serial; u8 lut_on, lut_flags, tone_on, sat_on, texture, wb_on; int sat; short wb_r, wb_g, wb_b; } plan;
+#else
 typedef struct { u32 serial; u8 lut_on, lut_flags, tone_on, sat_on, texture, wb_on; int sat; short wb_r, wb_g, wb_b; u8 rec[42]; u16 packed[LUT3D_PACKED_U16] __attribute__((aligned(4))); } plan;   /* packed is copied with word loads: keep it 4-byte aligned */
+#endif
 static plan plans[2]; static plan *volatile cur_plan; static int plan_idx; static u32 lut_serial = 0x4e560000u;
 int film_wb_on = 1, wb_shift_ab = 0, wb_shift_gm = 0;   /* per-film characteristic WB shift + manual A/B & G/M shift */
 /* Per-film WB shift (ab: +amber/-blue, gm: +green/-magenta; 1 unit = +2% R/-2% B or +1% G/-1% R&B, pre-LUT linear WB).
@@ -585,6 +593,7 @@ static u8 lut_tab[2187] FAR; static int lut_loaded = -1;            /* FAR: outs
 static char cube_names[MAXCUBE][CUBE_NAME_LEN]; static int n_cubes, first_cube;   /* standard .cube files in a:\\LUTS (8.3 names) */
 static int n_pack_luts; static u8 user_lut_no[16];         /* LUTs after the pack: the built-in V-Log tables, then a:\\LUTnn.GX3 (tools/cube2gx3.py) */
 static int first_gx3;                                       /* index of the first .GX3 file (= n_pack_luts + N_VLOG_LUTS) */
+#ifndef __arm__
 void feat_ip_edit(u8 *image, u32 type)
 {
     const plan *p = cur_plan; (void)type;
@@ -595,6 +604,7 @@ void feat_ip_edit(u8 *image, u32 type)
     if (p->lut_on) { lut3d_apply_packed(image, p->packed, p->serial); if (p->lut_flags != 5) lut3d_set_flags(image, p->lut_flags); }
     if (p->texture) mg_grain_edit(image, type, p->texture);             /* "Texture": sensor noise revealed (NR down, detail up) */
 }
+#endif
 #define LUT_REC 2212
 /* Scan and fallback reads run serially on the NOVA task. */
 static u8 pack_record[LUT_REC] FAR;
@@ -924,12 +934,23 @@ void feat_apply_engine(void)
     p->texture = (u8)(want_tex ? cfg.texture : 0);
     p->wb_on = (u8)want_wb; p->wb_r = (short)(100 + 2 * ab - gm); p->wb_g = (short)(100 + gm); p->wb_b = (short)(100 - 2 * ab - gm);
     p->sat = 100 + cfg.look_sat;
+#ifndef __arm__
     if (want_tone) { g_tune = tone_active(); rec_blend(rec_standard, have_look ? look_get(cfg.look)->rec : rec_standard, have_look ? cfg.look_strength : 0, p->rec); g_tune = 0; }
+#endif
     if (want_film) {                                                      /* film at its strength, then the user's camera-style LUT at its opacity on top */
         lut9_strength(film_tab, comp_tab, cfg.look_strength);
         if (want_lut) { lut_blend(lut_tab, lut_mix, ui_lut_strength, 0); lut9_compose(comp_tab, lut_mix, comp_tab); }
-        lut3d_pack(p->packed, comp_tab); p->serial = ++lut_serial;
-    } else if (want_lut) { lut_blend(lut_tab, lut_mix, ui_lut_strength, lut_vbase()); lut3d_pack(p->packed, lut_mix); p->serial = ++lut_serial; }
+#ifndef __arm__
+        lut3d_pack(p->packed, comp_tab);
+#endif
+        p->serial = ++lut_serial;
+    } else if (want_lut) {
+        lut_blend(lut_tab, lut_mix, ui_lut_strength, lut_vbase());
+#ifndef __arm__
+        lut3d_pack(p->packed, lut_mix);
+#endif
+        p->serial = ++lut_serial;
+    }
     cur_plan = p;                                                         /* single-word publish */
     if (!p_ip_hook(1)) { cur_plan = 0; set_status("Image-engine hook site not as expected: live features off"); }
 }
@@ -1106,7 +1127,7 @@ void feat_screenshot(void)
     X(cm_s0,-100,100) X(cm_s1,-100,100) X(cm_s2,-100,100) X(cm_s3,-100,100) X(cm_s4,-100,100) X(cm_s5,-100,100) X(cm_s6,-100,100) X(cm_s7,-100,100) \
     X(film_var,0,4) X(grain,0,4) X(grain_type,0,1) X(lmonod,0,1) X(sscan_hz,2400,100000) X(cm_h0,-24,24) X(cm_h1,-24,24) X(cm_h2,-24,24) X(cm_h3,-24,24) X(cm_h4,-24,24) X(cm_h5,-24,24) X(cm_h6,-24,24) X(cm_h7,-24,24) \
     X(lut,0,MAXLUT) X(live,0,1) X(texture,0,3) X(cinelike,0,1) X(alc_off,0,1) X(ecm,0,1) X(cam_accent,0,5) \
-    X(vq,0,2) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,1)
+    X(vq,0,3) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,1)
 extern int og_uv; void og_uv_changed(void);
 /* settings that are not fields of cfg: {key, variable, min, max, default} */
 #define EXTRA_ITEMS(X) X(touch_ctl, menu_touch_on, 0, 1, 1) X(og_uv, og_uv, 0, 1, 0) X(webcam_hud, ucam_hud_on, 0, 1, 0) \

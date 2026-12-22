@@ -29,9 +29,15 @@ static void test_preview_changes(void)
     menu_close();
     extern int g100d_test_lut_wrap(void);
     assert(g100d_test_lut_wrap());
+    extern int g100d_test_row_storage(void);
+    assert(g100d_test_row_storage());
+    puts("PASS shared row storage, LUT wrap and Back restore");
     puts("PASS Live LUT wraps immediately to the last and first rows");
     extern int g100d_test_peek_controls(void);
     assert(g100d_test_peek_controls());
+    extern int g100d_test_browser_capacity(void);
+    assert(g100d_test_browser_capacity());
+    puts("PASS full browser capacities and stable look/LUT order");
     puts("PASS DISP and touch Peek follow the selected camera setting");
     menu_open();
     extern int g100d_active_grain(void);
@@ -68,22 +74,38 @@ static void test_preview_changes(void)
     const char *blocked[] = {"FHD bitrate boost", "4K bitrate (experimental)", "Synchro Scan (0.1Hz)"};
     for (int j=0; j<3; j++) {
         int i = menu_test_select(blocked[j]); assert(i>=0);
-        v9_key(5);
+        v9_key(j < 2 ? 4 : 5);
         assert(!*video->items[i].val && !cfg.vq && !cfg.br4k && !cfg.sscan);
     }
     *hz->val = 5010; hz->changed(hz);
     assert(*hz->val==5000 && cfg.sscan_hz==5000);
     sim_recording = 0;
-    for (int j=0; j<3; j++) { assert(menu_test_select(blocked[j])>=0); v9_key(5); }
+    for (int j=0; j<3; j++) { assert(menu_test_select(blocked[j])>=0); v9_key(j < 2 ? 4 : 5); }
     assert(cfg.vq==1 && cfg.br4k==1 && cfg.sscan && sim_scan_hz==5000);
     sim_recording = 1;
-    for (int j=0; j<3; j++) { assert(menu_test_select(blocked[j])>=0); v9_key(5); }
+    for (int j=0; j<3; j++) { assert(menu_test_select(blocked[j])>=0); v9_key(j < 2 ? 4 : 5); }
     assert(cfg.vq==1 && cfg.br4k==1 && cfg.sscan);
     *hz->val=5010; hz->changed(hz);
     assert(sim_scan_hz==5010 && cfg.sscan_hz==5010);
     sim_scan_hz=0; *hz->val=5020; hz->changed(hz);
     assert(*hz->val==5010 && cfg.sscan_hz==5010);
     sim_recording=0;
+    item *fhd = &video->items[1], *uhd = &video->items[2], *og = &video->items[3];
+    assert(fhd->nch == 4 && uhd->nch == 4);
+    *fhd->val = 3; fhd->changed(fhd);
+    assert(cfg.vq == 3 && cfg.br4k == 1);
+    *og->val = 1; og->changed(og);
+    assert(cfg.open_gate == 1);
+    *uhd->val = 3; uhd->changed(uhd);
+    assert(cfg.br4k == 1 && *uhd->val == 1);
+    *og->val = 0; og->changed(og);
+    *uhd->val = 3; uhd->changed(uhd);
+    assert(cfg.br4k == 3 && cfg.vq == 3);
+    *og->val = 1; og->changed(og);
+    assert(!cfg.open_gate && cfg.br4k == 3);
+    *fhd->val = 1; fhd->changed(fhd);
+    *uhd->val = 1; uhd->changed(uhd);
+    puts("PASS 200M choices and Open Gate exclusion in both directions");
     menu_close(); can_lease(0);
     puts("PASS recording rejects bitrate & scan toggle, active frequency only, failed tune rollback");
 
@@ -203,6 +225,15 @@ static void test_preview_changes(void)
     memcpy(a,g_sim_lut,sizeof a);
     film_wb_on=0; wb_shift_ab=6; wb_shift_gm=-1; feat_apply_look();
     assert(!memcmp(a,g_sim_lut,sizeof a));
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 960; ++j) {
+            phase_a.scale_row[j] = 0x12345678u ^ (u32)j;
+            phase_b.scale_row[j] = 0x87654321u ^ (u32)j;
+        }
+        assert(lut_bake_final(phase_b.lut, phase_a.lut));
+        assert(!memcmp(g_sim_lut, phase_b.lut, LUT9_BYTES));
+    }
+    puts("PASS LUT bake with both scaler rows reused after rendering");
     puts("PASS Golden 200 manual equivalence, zero strength neutral, half-strength + manual WB");
 }
 __declspec(dllexport) int test_port(void)
