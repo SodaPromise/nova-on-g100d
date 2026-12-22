@@ -1,5 +1,7 @@
 """Build-local adaptations of NOVA menu.c and ui.c."""
 from pathlib import Path
+import re
+from asset_pack import pack_assets
 
 
 def edit(source, old, new):
@@ -10,9 +12,19 @@ def edit(source, old, new):
 
 def generate(upstream, output):
     upstream, output = Path(upstream), Path(output)
+    pack_assets(upstream / "assets.c", output / "assets.c")
+    looks = (upstream / "looks.c").read_text(encoding="utf8")
+    counts = re.findall(r"(?m)^const int n_looks\s*=\s*(\d+)\s*;", looks)
+    if len(counts) != 1 or not 0 < int(counts[0]) <= 140:
+        raise ValueError("Check the upstream built-in look count and browser capacity")
+    (output / "look_capacity.h").write_text(
+        f"#define PORT_BUILTIN_LOOKS {int(counts[0])}\n", encoding="ascii")
+
     menu = (upstream / "menu.c").read_text(encoding="utf8")
     changes = [
         ('360 + xo, NAME_Y, film_name(f)', '360 + xo, NAME_Y, f ? film_name(f) : "STD"'),
+        ('b[0] = 0; s_cat(b, film_name(f)); s_cat(b, "  ·  "); s_cat(b, look_get(f)->name);',
+         'b[0] = 0; if (f > 0) { s_cat(b, film_name(f)); s_cat(b, "  ·  "); s_cat(b, look_get(f)->name); } else { s_cat(b, "STD  ·  "); s_cat(b, tr("Camera style")); }'),
         ('b[0] = 0; fmt_int(b, s->iso);', 'b[0] = 0; if (f) fmt_int(b, s->iso); else s_cat(b, "—");'),
         ('CHIPS_Y + 19, s->process,', 'CHIPS_Y + 19, f ? s->process : "—",'),
         ('CHIPS_Y + 19, s->kind,', 'CHIPS_Y + 19, s_eq(s->kind, "Camera") ? "Photo Style type" : s_eq(s->kind, "Recipe") ? "Film recipe type" : s->kind,'),
@@ -127,6 +139,20 @@ static int peek_film_step(int d)'''),
     ]
     for old, new in changes:
         menu = edit(menu, old, new)
+    menu = edit(menu, "static vrow vr[MAXR]; static int nvr; static const char *v_title, *v_sub; static spring knob[MAXR];",
+                "static int nvr; static const char *v_title, *v_sub;")
+    menu = edit(menu, "static unsigned char lr_kind[MAXR]; static short lr_val[MAXR];",
+                """/* enter() rebuilds the active screen's rows, including on Back.
+ * Neither view reads the other view's data during navigation or animation. */
+static union {
+    struct { vrow rows[MAXR]; spring springs[MAXR]; } settings;
+    struct { unsigned char kinds[MAXR]; short values[MAXR]; } lut;
+} menu_rows;""")
+    for before, after in (
+        ("vr", "menu_rows.settings.rows"), ("knob", "menu_rows.settings.springs"),
+        ("lr_kind", "menu_rows.lut.kinds"), ("lr_val", "menu_rows.lut.values"),
+    ):
+        menu = re.sub(r"\b" + before + r"\b", after, menu)
     (output / "menu_g100d_generated.inc").write_text(menu, encoding="utf8")
 
     ui = (upstream / "ui.c").read_text(encoding="utf8")

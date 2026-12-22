@@ -63,6 +63,35 @@ int g100d_test_peek_controls(void)
     return 1;
 }
 
+int g100d_test_row_storage(void)
+{
+    int video = -1, lut = -1;
+    for (int i = 0; i < nsects; ++i) {
+        if (s_eq(sects[i].title, "Video")) video = i;
+        if (sects[i].kind == SK_LUT) lut = i;
+    }
+    if (video < 0 || lut < 0) return 0;
+
+    menu_open();
+    for (int i = 0; i < 4; ++i) {
+        open_section(video);
+        if (menu_test_select("Frequency") < 0 || stk[sp].scr != SC_PAGE) return 0;
+        int selected = L.sel;
+        const item *frequency = menu_rows.settings.rows[selected].it;
+        open_section(lut);
+        if (stk[sp].scr != SC_LUT || nlr < 3 || menu_rows.lut.kinds[0] != LR_OFF) return 0;
+        menu_key(K_UP, 0);
+        if (L.sel != L.n - 1) return 0;
+        pop();
+        if (stk[sp].scr != SC_PAGE || L.sel != selected ||
+            menu_rows.settings.rows[L.sel].it != frequency) return 0;
+        pop();
+    }
+    stk[sp].sel = 0;
+    menu_close();
+    return 1;
+}
+
 int g100d_test_lut_wrap(void)
 {
     menu_open();
