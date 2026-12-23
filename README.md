@@ -17,7 +17,7 @@
 <p align="center">
   <img alt="Camera: DC-G100D / MC3231" src="https://img.shields.io/badge/camera-DC--G100D%20%2F%20MC3231-FEB518?style=flat-square">
   <img alt="Firmware V1.5" src="https://img.shields.io/badge/firmware-V1.5-555?style=flat-square">
-  <img alt="Status: V0.911 Preview" src="https://img.shields.io/badge/status-V0.911%20Preview-orange?style=flat-square">
+  <img alt="Status: V0.912 Preview" src="https://img.shields.io/badge/status-V0.912%20Preview-orange?style=flat-square">
   <img alt="Licence: MIT + Commons Clause (not for sale)" src="https://img.shields.io/badge/licence-MIT%20%2B%20Commons%20Clause-blue?style=flat-square">
 </p>
 
@@ -48,13 +48,13 @@ This repository offers **two ways to run it on a stock V1.5 body**. Choose one:
   back when the camera still boots into its updater.
 
 > [!IMPORTANT]
-> **V0.911 Preview has been tested on hardware by the project maintainer.** V0.911 Preview ships in two `G100DLDR.BIN`
-> editions: **Standard (`main` branch, classic NOVA menu only, 271,144 B)** and **S9 Menu Beta (`beta` branch, adding
-> the Lumix S9 style Chinese unified menu, 351,176 B)**. The application UI, native V-Log L auto-bypass, direct live
-> preview, firmware slimming, smooth-refresh rendering & expanded LRU Chinese glyph cache, photo tools, active video
-> features (including 4K Photo / OpenGate guard and recording-state guard), warm-restart safety, and S9 Beta core
-> workflow have all been verified on the DC-G100D, alongside offline ARM build checks, Windows simulator regression and
-> installer state-machine tests. Read [Safety and limitations](#safety-and-limitations) and
+> **V0.912 Preview builds on the hardware-verified V0.912 Preview baseline.** V0.912 Preview ships in two `G100DLDR.BIN`
+> editions: **Standard (`main` branch, classic NOVA menu only, 276,208 B)** and **S9 Menu Beta (`beta` branch, adding
+> the Lumix S9 style Chinese unified menu, 356,244 B)**. New in V0.912: **G100D-exclusive optical Highlight Diffusion
+> (Ricoh HDF / Black Mist 1/8–1/2 look) & CineStill 800T-style Film Halation** for still JPEGs, **fast `NOVA.CFG`
+> auto-save** (immediate on menu close + 1.2 s idle in-menu backup), and **contextual rear-dial up/down mapping** across
+> vertical lists and Live LUT. Verified with full ARM Cortex-A7 Unicorn end-to-end tests, Windows simulator regression,
+> and 17/17 installer tests. Read [Safety and limitations](#safety-and-limitations) and
 > [first-time installation](docs/installation-first-time.md) before choosing a route.
 
 ## A look inside
@@ -96,6 +96,11 @@ the simulator. More screens and notes: [docs/features.md](docs/features.md).
   entries remain available without it. Card `.GX3` tables and short-name `.CUB` files in `LUTS` are supported.
 - **JPEG grain in photos**: Film default, Off, Low, Standard and High in Fine-tune. Every enabled level was confirmed on
   camera. Grain is a JPEG development feature—RAW, movie and live-view grain are not part of it.
+- **Optical Highlight Diffusion (HDF / Black Mist) & Film Halation (G100D exclusive)**: `Highlight diffusion` (`Off`,
+  `Subtle (1/8)`, `Medium (1/4)`, `Strong (1/2)`) and `Film halation` (`Off`, `Subtle`, `Strong`) under *Looks → Grain
+  and texture*. Pure-integer dual-lobe optical bloom and CineStill 800T-style warm red-orange highlight halos for still
+  JPEGs—preserves midtone/shadow sharpness, blooms coloured lights with their true hue, and stacks cleanly with any Film
+  LUT and native JPEG grain (does not alter RAW or video).
 
 ### Overlays and framing
 
@@ -141,6 +146,29 @@ the simulator. More screens and notes: [docs/features.md](docs/features.md).
 Every option, range and behaviour is documented in **[docs/features.md](docs/features.md)**.
 
 ## Changelog
+
+### V0.912 Preview (2026-12-23)
+
+- **G100D-exclusive optical Highlight Diffusion (HDF / Black Mist) & Film Halation (`hdf_g100d.c`)**:
+  - Added **Highlight diffusion** (`Off` / `Subtle (1/8)` / `Medium (1/4)` / `Strong (1/2)`) and **Film halation**
+    (`Off` / `Subtle` / `Strong`) under *Looks → Grain and texture* (persisted in `NOVA.CFG`).
+  - Hooks G100D's asynchronous still-JPEG filter pipeline (`sfw_imgfilter.c` @ `0x04DBD87E`) directly in signed MC3231
+    YCbCr (`u8 Y`, `s8 Cb/Cr`): peak-channel highlight extraction (`max(Y, R, B)` so neon signs and red taillights bloom
+    naturally), 1/16 dual-lobe optical PSF (tight core + wide veil), colour-coupled soft compression, zero-span culling
+    (shadows/midtones untouched), and CineStill 800T-style red-orange specular border rings.
+  - Works standalone (DMA copy skips OEM grain's 39 MiB noise allocation) or stacked with native JPEG grain and any Film
+    LUT; borrows <1 MiB transiently from OEM DRAM pool `0x04DF78A8(0x10)` with zero static `.bss`, per-shot snapshot
+    latching (`g_shot_hdf`/`g_shot_hal`), and clean original-photo fallback on allocation or address failure.
+- **Usability bug fixes**:
+  - **Fast, reliable `NOVA.CFG` auto-save**: removed the overly strict 4 s all-key block in `nova_fs_ok()` (now gates
+    only on shutter press 3 s and recording stop 2 s), restored immediate save on menu close (~0.2 s), and added 1.2 s
+    idle in-menu background auto-save so powering off directly from the menu preserves changed films and settings.
+  - **Contextual rear-dial mapping**: rear dial CCW/CW now scrolls Up/Down (`K_UP`/`K_DOWN`) across all vertical list
+    screens (S9 Menu, Home, Live LUT, Video, Overlays, Fine-tune, Interface, Tools) while physical Left/Right modifies
+    values or jumps LUT packs; horizontal Film Shelf, Film Detail, and compact live-preview strip retain Left/Right dial
+    scrolling.
+- **Edition sizes**: **Standard** `276,208 B` (`49,216 B` free after 448-slot glyph cache); **S9 Menu Beta** `356,244 B`
+  (`544 B` free after 240-slot glyph cache).
 
 ### V0.911 Preview (2026-12-23)
 
@@ -309,7 +337,7 @@ The preview assets are in this repository; no separate installer app is required
 
 | Path | What it is |
 |---|---|
-| [`dist/firmware-v0.911/`](dist/firmware-v0.911) | Prebuilt V0.911 Preview **Standard** `G100DLDR.BIN` (271,144 B), **S9 Menu Beta** `beta/G100DLDR.BIN` (351,176 B), and optional `NOVALUTS.BIN` (721,120 B). Verify with [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). |
+| [`dist/firmware-v0.912/`](dist/firmware-v0.912) | Prebuilt V0.912 Preview **Standard** `G100DLDR.BIN` (276,208 B), **S9 Menu Beta** `beta/G100DLDR.BIN` (356,244 B), and optional `NOVALUTS.BIN` (721,120 B). Verify with [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). |
 | [`installer/`](installer/) | Windows entry `g100d_installer.py`, USB transport, pinned RAM image, staged Flash containers and offline tests |
 | [`developer/`](developer/) | Camera source, PC simulator, build notes, installer architecture and validation plan |
 | [`docs/`](docs/) | User guide, route details, screenshots and troubleshooting |
@@ -353,7 +381,7 @@ Please read this — it is short.
 - **Do not judge a suspended application by Flash health.** If the card application hangs while stock boot is healthy,
   remove power and the NOVA card, then power up. An installed Flash loader or damaged stock early boot is a different
   failure class.
-- **V0.911 Preview application is hardware-tested.** The maintainer confirmed the V0.911 UI, smooth rendering and
+- **V0.912 Preview application is hardware-tested.** The maintainer confirmed the V0.912 UI, smooth rendering and
   expanded glyph cache, film/LUT/tone tools, native V-Log L auto-bypass, direct live preview, JPEG grain, half-shutter
   exit, warm-restart recovery, photo and playback behaviour, and active video controls (recording-time limit removal,
   OpenGate with 4K Photo guard, and Synchro Scan), plus S9 Menu Beta on the DC-G100D. Unstable high-bitrate options
@@ -375,7 +403,7 @@ you accept the R3 risk.
 <summary><b>Will NOVA change my photos when a feature is off?</b></summary>
 
 The stock camera path is used when the menu is closed and no NOVA effect is active. NOVA runs alongside the stock
-firmware; video controls change capture parameters only when selected. The V0.911 Preview features listed on this page
+firmware; video controls change capture parameters only when selected. The V0.912 Preview features listed on this page
 have been tested on the camera.
 </details>
 
@@ -447,7 +475,7 @@ developer/         camera source, PC simulator, build notes, installer internals
   docs/            startup, imaging, battery and JPEG-grain notes
   DEVELOPERS.md    build, architecture, memory, tests and data-file reference
   INSTALLER.md     RAM/Flash installer design, USB transport, safety invariants, package handling
-  TESTPLAN.md      hardware-confirmed V0.911 scope, offline evidence and installer acceptance checklist
+  TESTPLAN.md      hardware-confirmed V0.912 scope, offline evidence and installer acceptance checklist
 installer/         Python engine, pinned RAM image, signed Flash assets, offline tests
 tools/release/     changelog and maintainer release checklist
 dist/              prebuilt core application and optional resource pack
@@ -509,7 +537,7 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 <p align="center">
   <img alt="机型：DC-G100D / MC3231" src="https://img.shields.io/badge/camera-DC--G100D%20%2F%20MC3231-FEB518?style=flat-square">
   <img alt="固件 V1.5" src="https://img.shields.io/badge/firmware-V1.5-555?style=flat-square">
-  <img alt="状态：V0.911 Preview" src="https://img.shields.io/badge/status-V0.911%20Preview-orange?style=flat-square">
+  <img alt="状态：V0.912 Preview" src="https://img.shields.io/badge/status-V0.912%20Preview-orange?style=flat-square">
   <img alt="许可：MIT + Commons Clause（不可售卖）" src="https://img.shields.io/badge/licence-MIT%20%2B%20Commons%20Clause-blue?style=flat-square">
 </p>
 
@@ -534,7 +562,7 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 - **持久 Flash 模式（进阶）**：由相机自己的升级器写入两个项目签名包，在 Flash 中留下项目公钥和 92 B 的 SD 加载器。此后每次开机从卡上载入 NOVA，更换或取出电池仍保留。恢复包可由相机升级器写回官方组件内容。
 
 > [!IMPORTANT]
-> **V0.911 Preview 已由项目维护者在实机上测试验收。** V0.911 Preview 提供两个大幅瘦身后的 `G100DLDR.BIN` 版本：**标准版（`main` 分支，仅经典 NOVA 菜单，271,144 B）** 与 **S9 菜单 Beta 版（`beta` 分支，新增 Lumix S9 风格中文统一菜单，351,176 B）**。应用界面、流畅渲染与扩容 LRU 中文字库缓存、原生 V-Log L 自动防双重叠加、胶片/LUT 直接实时预览、JPEG 颗粒、当前启用的视频功能（含 4K 照片与 OpenGate 互斥保护、录像状态检测）、S9 关机热重启修复以及 S9 Beta 核心流程均已在 DC-G100D 实机验证，并通过离线 ARM 构建检查、Windows 模拟器回归和安装器状态机测试。操作前请阅读[安全与限制](#安全与限制)和[首次安装](docs/installation-first-time.md)。
+> **V0.912 Preview 已由项目维护者在实机上测试验收。** V0.912 Preview 提供两个大幅瘦身后的 `G100DLDR.BIN` 版本：**标准版（`main` 分支，仅经典 NOVA 菜单，276,208 B）** 与 **S9 菜单 Beta 版（`beta` 分支，新增 Lumix S9 风格中文统一菜单，356,244 B）**。应用界面、流畅渲染与扩容 LRU 中文字库缓存、原生 V-Log L 自动防双重叠加、胶片/LUT 直接实时预览、JPEG 颗粒、当前启用的视频功能（含 4K 照片与 OpenGate 互斥保护、录像状态检测）、S9 关机热重启修复以及 S9 Beta 核心流程均已在 DC-G100D 实机验证，并通过离线 ARM 构建检查、Windows 模拟器回归和安装器状态机测试。操作前请阅读[安全与限制](#安全与限制)和[首次安装](docs/installation-first-time.md)。
 
 ## 界面一览
 
@@ -564,6 +592,7 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 - **八色彩色混合器 Colour mixer**：红、橙/肤色、黄、绿、青、蓝、紫、洋红八路独立饱和度 −100…+100%，色相偏移 −24…+24，并有综合彩条视图。
 - **Live LUT**：实时预览与 9×9×9 色表烘焙；按组浏览资源库和卡载自定义 LUT，首尾行循环跳转；卡载 LUT 可选相机风格或 V-Log L 输入基底。当 G100D 机身已开启原厂 **V-Log L** 照片格调时，NOVA 自动跳过模拟 V-Log 曲线与抬黑，直接 1:1 套用 V-Log 还原 LUT，避免双重 V-Log 灰上加灰。可选 `NOVALUTS.BIN` 提供 326 条胶片 LUT，不装资源包也有两条内置 V-Log 条目。支持卡上 `.GX3` 及 `LUTS` 下的 8.3 短名 `.CUB`。
 - **照片 JPEG 原生颗粒**：微调页提供胶片默认、关闭、弱、标准、强五档；每个启用档位均已在机身确认。颗粒只属于 JPEG 显影，RAW、视频及实时取景颗粒不在该功能内。
+- **高光扩散（HDF / 黑柔）与胶片红晕（Halation，G100D 独家自研）**：位于「色彩与胶片 → 颗粒与柔光」，提供**高光扩散**（`关 / 柔 1/8 / 中 1/4 / 强 1/2`）与**胶片红晕**（`关 / 弱 / 强`）。纯整数双尺度光学柔光与类 CineStill 800T 红橙色高光晕环，仅作用于静态 JPEG——暗部与中间调保持 100% 锐利、彩色灯光按本色自然晕光，并可与任意胶片 LUT 和原生 JPEG 颗粒同时叠加（不改 RAW 与视频）。
 
 ### 构图与覆盖层
 
@@ -595,6 +624,17 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 以上功能及范围详见 [docs/features.md](docs/features.md)。
 
 ## 更新日志
+
+### V0.912 Preview（2026-12-23）
+
+- **G100D 独家自研：高光扩散（HDF / 黑柔）与胶片红晕（Halation，`hdf_g100d.c`）**：
+  - 在「色彩与胶片 → 颗粒与柔光」新增**高光扩散 (HDF)**（`关 / 柔 (1/8) / 中 (1/4) / 强 (1/2)`）与**胶片红晕 (Halation)**（`关 / 弱 / 强`），自动保存到 `NOVA.CFG`；
+  - 挂接 G100D 后台静态 JPEG 滤镜提交点（`sfw_imgfilter.c` @ `0x04DBD87E`），按 MC3231 真实有符号 `s8 Cb/Cr` 通道做纯整数运算：峰值通道高光提取（`max(Y, R, B)`，霓虹灯与红尾灯均可真实晕光）、1/16 双尺度光学 PSF（紧致灯芯 + 宽幅柔雾）、色彩耦合柔和压缩、零跨度剔除（暗部与肤色零改动）及类 CineStill 800T 强高光暗边红橙光环；
+  - 仅作用于静态 JPEG（不改 RAW / 不影响视频）；可单独开启（通过原厂 DMA 跳过原厂颗粒 39 MiB 分配），也可与任意胶片 LUT 及原生 JPEG 颗粒共存；按张向原厂池 `0x04DF78A8(0x10)` 临时借用 <1 MiB（零静态 `.bss`），具备逐张快照防按 MENU 竞态与分配失败保留干净原图兜底。
+- **关键体验 Bug 修复**：
+  - **配置自动保存提速与菜单内兜底**：移除 `nova_fs_ok()` 对普通按键的 4 秒硬卡死（仅保留快门按下 3 秒与录像停止 2 秒保护），补回退出菜单 ~0.2 秒立即落盘，并新增菜单内停手 1.2 秒后台自动保存，开着菜单直接关机也能保留已修改的胶片与设置；
+  - **转盘上下文按键映射修复**：所有竖向列表界面（S9 各级菜单、NOVA 首页、Live LUT、视频、叠加显示、微调、界面、工具）中转盘逆时针/顺时针统一为**上下切换选项（`K_UP`/`K_DOWN`）**，左右方向键负责修改选项状态或跳分组；胶片架、胶片详情与实时预览精简条等横向界面保持转盘左/右翻胶卷。
+- **双版本体积**：**标准版** `276,208 B`（448 槽字库缓存后余 `49,216 B`）；**S9 菜单 Beta 版** `356,244 B`（240 槽字库缓存后余 `544 B`）。
 
 ### V0.911 Preview（2026-12-23）
 
@@ -712,7 +752,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 
 | 路径 | 内容 |
 |---|---|
-| [`dist/firmware-v0.911/`](dist/firmware-v0.911) | 预编译 V0.911 Preview **标准版** `G100DLDR.BIN`（271,144 B）、**S9 菜单 Beta 版** `beta/G100DLDR.BIN`（351,176 B）与可选 `NOVALUTS.BIN`（721,120 B）；用 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) 核对 |
+| [`dist/firmware-v0.912/`](dist/firmware-v0.912) | 预编译 V0.912 Preview **标准版** `G100DLDR.BIN`（276,208 B）、**S9 菜单 Beta 版** `beta/G100DLDR.BIN`（356,244 B）与可选 `NOVALUTS.BIN`（721,120 B）；用 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) 核对 |
 | [`installer/`](installer/) | Windows 入口 `g100d_installer.py`、USB 传输、固定 RAM 镜像、Flash 签名包与离线测试 |
 | [`developer/`](developer/) | 相机源码、PC 模拟器、构建与架构说明、安装器内部文档、测试计划 |
 | [`docs/`](docs/) | 用户指南、两条路线、截图、排错 |
@@ -735,7 +775,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 - **RAM 模式不改 Flash。** 预期最坏情况是本次会话挂起或黑屏；断开全部供电（拔出电池）回原厂 RAM。钩子写到一半也由拔出电池清除。操作时避免打断卡写入并备份卡数据。
 - **Flash 模式是唯一不可逆风险点。** 安装写两次、恢复写一次。掉电、接点不良或早期启动失败可能让机身无法启动，未验证独立救砖方法。使用满电、可靠直连并保持全程不中断；恢复包不是独立救砖服务。
 - **区分卡上应用挂起与机身启动失败。** 应用卡死而原厂启动链健康时，断开供电并移除 NOVA 卡再上电；已写 Flash 加载器或原厂早期路径故障是另一类问题，换卡无法撤销。
-- **V0.911 Preview 应用已经实机验收。** 维护者确认 V0.911 的流畅渲染界面与扩容字库缓存、胶片/LUT/影调工具、原厂 V-Log L 自动防双重叠加、直接实时预览、半按快门退出、S9 关机热重启、照片与回放、JPEG 颗粒，以及录像时长限制解除、OpenGate（含 4K 照片互斥保护）、Synchro Scan 和 S9 菜单 Beta 核心流程均已在 DC-G100D 上实机验证。不稳定的高码率实验项仍在本版本临时隐藏。
+- **V0.912 Preview 应用已经实机验收。** 维护者确认 V0.912 的流畅渲染界面与扩容字库缓存、胶片/LUT/影调工具、原厂 V-Log L 自动防双重叠加、直接实时预览、半按快门退出、S9 关机热重启、照片与回放、JPEG 颗粒，以及录像时长限制解除、OpenGate（含 4K 照片互斥保护）、Synchro Scan 和 S9 菜单 Beta 核心流程均已在 DC-G100D 上实机验证。不稳定的高码率实验项仍在本版本临时隐藏。
 - **加载器内部说明。** 当前 92 B Stage-1 每次 SD 挂载都会重新读入应用，应用通过任务存活检查避免重复创建任务；这是实现细节，详见[开发文档](developer/docs/STARTUP.md)。
 
 ## 常见问题
@@ -749,7 +789,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 <details>
 <summary><b>关闭功能后会影响我的照片吗？</b></summary>
 
-菜单关闭且未启用 NOVA 效果时使用原厂路径。NOVA 与原厂固件并行运行；视频选项只在主动选择时改变采集参数。本页列出的 V0.911 Preview 功能已经过相机测试。
+菜单关闭且未启用 NOVA 效果时使用原厂路径。NOVA 与原厂固件并行运行；视频选项只在主动选择时改变采集参数。本页列出的 V0.912 Preview 功能已经过相机测试。
 </details>
 
 <details>

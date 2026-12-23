@@ -1,6 +1,20 @@
 /* Reuse NOVA's menu and keep G100D key routing next to its screen state. */
 #include "menu_g100d_generated.inc"
 
+/* 1 when NOVA's active screen is horizontally laid out (Film Shelf, Film Detail,
+ * or compact live-preview strip), so the rear dial scrolls left/right across films;
+ * 0 for all vertical list screens (S9 menu, Home, Live LUT, Video/Settings pages,
+ * pickers, sliders), where the rear dial scrolls up/down and Left/Right changes values. */
+int g100d_menu_dial_horiz(void)
+{
+    if (!g_open) return 0;
+    if (compact) return 1;
+    if (picker || confirm || adj) return 0;
+    int cur = sp;
+    if (cur < 0 || cur >= 10) return 0;
+    return stk[cur].scr == SC_SHELF || stk[cur].scr == SC_DETAIL;
+}
+
 void g100d_menu_key(u32 pressed, u32 held)
 {
     if (!menu_is_open()) return;

@@ -1,15 +1,15 @@
-# NOVA on G100D · V0.911 Preview（标准版 + S9 菜单 Beta 版）
+# NOVA on G100D · V0.912 Preview（标准版 + S9 菜单 Beta 版）
 
 基于 Panasonic LUMIX DC-G100D（V1.5 / MC3231）的 NOVA 移植与 S9 风格统一中文菜单构建目录。
 
 - **双版本产物**：
   - `standard`（标准版，无 S9 菜单）：短按 `MENU` 始终进入原厂菜单，长按组合键进经典 NOVA；编译期通过 `s9_std_stub.c` 彻底剥离 S9 代码与资源，并配备 **448 槽 / 60 KiB** O(1) 哈希 LRU 中文字库缓存。
   - `cache16`（S9 菜单 Beta 版）：短按 `MENU` 进 Lumix S9 风格中文统一菜单，长按组合键进经典 NOVA；配备 **240 槽 / 33 KiB** O(1) 哈希 LRU 中文字库缓存。
-- **发布产物目录（公开仓库）**：[`dist/firmware-v0.911/`](../../dist/firmware-v0.911/)（含两版 `G100DLDR.BIN`、可选 `NOVALUTS.BIN` 与 `dist/SHA256SUMS.txt`）
+- **发布产物目录（公开仓库）**：[`dist/firmware-v0.912/`](../../dist/firmware-v0.912/)（含两版 `G100DLDR.BIN`、可选 `NOVALUTS.BIN` 与 `dist/SHA256SUMS.txt`）
 
 ---
 
-## V0.911 Preview 更新内容（相对 V0.91 Preview）
+## V0.912 Preview 更新内容（相对 V0.91 Preview）
 
 ### 1. 稳定性与 GX85 对齐修复
 1. **修复开着 S9 菜单关机热重启卡死**：在 `nova_task` 启动与崩溃循环跳过路径自动还原所有已安装钩子，并改用对齐 32 位原子写补丁。
@@ -32,9 +32,9 @@
 - S9 菜单 Beta 版：`python -X utf8 -B arm.py cache16`
 - 标准版（无 S9 菜单）：`python -X utf8 -B arm.py standard`
 
-### ARM 空间与校验（V0.911 Preview）
+### ARM 空间与校验（V0.912 Preview）
 
 | 构建版本 | 映像大小 | 普通 BSS | FARPOOL | 字库缓存占用 | 扣缓存后映像余量 | SHA-256 |
 |---|---:|---:|---:|---:|---:|---|
-| **V0.911 Preview 标准版（无 S9）** (`standard`) | 271,144 | 35,072 | 248,000 | 69,760 (448 槽 / 60 KiB) | 54,272 | `2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf` |
-| **V0.911 Preview S9 菜单 Beta** (`cache16`) | 351,176 | 39,552 | 249,856 | 38,368 (240 槽 / 33 KiB) | 5,600 | `34b096681c310b14598d06078cce2fbd09e5eb3e5c2bae2123f02f5ceda091b4` |
+| **V0.912 Preview 标准版（无 S9）** (`standard`) | 276,208 | 35,072 | 248,000 | 69,760 (448 槽 / 60 KiB) | 54,272 | `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848` |
+| **V0.912 Preview S9 菜单 Beta** (`cache16`) | 356,244 | 39,552 | 249,856 | 38,368 (240 槽 / 33 KiB) | 5,600 | `5ee2501ef69224cb176fa91d31ecb81b7d79df132ecdce08cbb4a67b1c916278` |

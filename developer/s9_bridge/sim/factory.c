@@ -122,9 +122,11 @@ static unsigned next_cp(const char **s)
 }
 static int kern16(const font *f, int a, int b) { if (!f->kp) return 0; for (int i = f->ks[a]; i < f->ks[a + 1]; i++) if (f->kp[i].b == b) return f->kp[i].k; return 0; }
 static u8 gbuf[64 * 48];
+extern int g_prewarm_only;
 /* one glyph 1:1 (the F_S9* glyph data live in asset_blob_s9, not in gfx.c's asset_blob) */
 static void glyph_1x(const glyph *g, const u8 *blob, int x, int ytop, u32 c)
 {
+    if (g_prewarm_only) return;
     int cx0, cy0, cx1, cy1; g_getclip(&cx0, &cy0, &cx1, &cy1);
     int gx = x + g->bx, gy = ytop + g->by, w = g->w, h = g->h;
     if (!w || gy >= cy1 || gy + h <= cy0 || gx >= cx1 || gx + w <= cx0) return;
@@ -141,6 +143,7 @@ static void glyph_1x(const glyph *g, const u8 *blob, int x, int ytop, u32 c)
 /* one glyph scaled by sx/256, sy/256 with an area filter (4-bit RLE decoded into gbuf) */
 static void glyph_scaled(const glyph *g, const u8 *blob, int x16, int ytop, u32 c, int sx, int sy)
 {
+    if (g_prewarm_only) return;
     if (!g->w || g->w > 64 || g->h > 48) return;
     int ox = (x16 + g->bx * sx / 16 + 8) >> 4, oy = ytop + g->by * sy / 256;
     int ow = (g->w * sx + 255) / 256 + 1, oh = (g->h * sy + 255) / 256 + 1;
@@ -171,6 +174,7 @@ static void glyph_scaled(const glyph *g, const u8 *blob, int x16, int ytop, u32 
 }
 /* text with the baseline at `base`; sx/sy in 1/256; track in 1/16 px. Returns the advance. draw = 0: measure only */
 
+int g_prewarm_only;
 u8 gbuf_pc[1600];
 extern int host_text(int,int,const char*,u32,int,int,int);
 static int gd_text(const char*s,int sz,int ratio,int x,int y,u32 c,int draw){

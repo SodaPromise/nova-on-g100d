@@ -185,6 +185,9 @@ int feat_grain_level(void)
 static int grain_session;
 void feat_grain_changed(void) { grain_session = 1; }
 int g100d_active_grain(void) { return grain_session ? feat_grain_level() : 0; }
+int hdf_level = 0, hal_level = 0;
+int g100d_active_hdf(void) { return (hdf_level >= 1 && hdf_level <= 3) ? hdf_level : 0; }
+int g100d_active_hal(void) { return (hal_level >= 1 && hal_level <= 2) ? hal_level : 0; }
 /* ---------- video ---------- */
 /* 29:59: the predicate 0xbe23e is `push {r4,lr}; bl 0xbe22e; ...`. The patch replaces the bl at 0xbe240 with
  * `movs r0,#0; pop {r4,pc}` — four bytes inside one cache line (0xbe23e itself straddles two lines, so the function
@@ -1161,7 +1164,8 @@ void feat_screenshot(void)
 extern int og_uv; void og_uv_changed(void);
 /* settings that are not fields of cfg: {key, variable, min, max, default} */
 #define EXTRA_ITEMS(X) X(touch_ctl, menu_touch_on, 0, 1, 1) X(og_uv, og_uv, 0, 1, 0) X(webcam_hud, ucam_hud_on, 0, 1, 0) \
-    X(lut_opacity, ui_lut_strength, 0, 100, 100) X(film_wb, film_wb_on, 0, 1, 1) X(wb_ab, wb_shift_ab, -12, 12, 0) X(wb_gm, wb_shift_gm, -12, 12, 0)
+    X(lut_opacity, ui_lut_strength, 0, 100, 100) X(film_wb, film_wb_on, 0, 1, 1) X(wb_ab, wb_shift_ab, -12, 12, 0) X(wb_gm, wb_shift_gm, -12, 12, 0) \
+    X(hdf, hdf_level, 0, 3, 0) X(halation, hal_level, 0, 2, 0)
 static config cfg_def;                                    /* the defaults, for out-of-range values */
 void feat_defaults(void)
 {
@@ -1233,27 +1237,35 @@ static int cfg_write_now(void)
     cfg_stats[1]++; return r;
 }
 extern int nova_fs_ok(void);
-static int as_failed;
+static int as_failed, as_was_open;
 static u32 as_retry;
 static int cfg_write_safe_now(int open)
 {
-    return !open && !p_recording() && nova_fs_ok() && !nova_raw_keys();
+    (void)open;
+    return !p_recording() && nova_fs_ok() && !nova_raw_keys();
 }
 void g100d_cfg_begin(void)
 {
     as_seen = as_written = fnv(nova_scratch, cfg_serialize(nova_scratch));
     as_init = 1;
-    as_force = as_failed = 0;
+    as_force = as_failed = as_was_open = 0;
     as_change_t = as_check_t = as_retry = 0;
 }
 void feat_autosave_tick(u32 now, int open)
 {
-    if (!as_init || !nova_running() || now - as_check_t < 500) return;
+    if (!as_init || !nova_running()) return;
+    if (as_was_open && !open) { as_force = 1; as_change_t = 0; as_check_t = 0; }
+    as_was_open = open;
+    if (!as_force && now - as_check_t < 500) return;
     as_check_t = now;
     u32 h = fnv(nova_scratch, cfg_serialize(nova_scratch));
     if (h != as_seen) { as_seen = h; as_change_t = now; as_failed = 0; }
-    if (h == as_written && !as_force) { as_failed = 0; return; }
-    if (open || (!as_force && now - as_change_t < 2000)) return;
+    if (h == as_written) { as_force = 0; as_failed = 0; return; }
+    if (open) {
+        if (now - as_change_t < 1200) return;
+    } else if (!as_force && now - as_change_t < 1000) {
+        return;
+    }
     if (as_failed && now - as_retry < 15000) return;
     if (!cfg_write_safe_now(open)) { cfg_stats[3]++; return; }
     as_retry = now;

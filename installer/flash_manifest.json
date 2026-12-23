@@ -42,16 +42,16 @@
   "app_assets": [
     {
       "id": "app",
-      "relative_path": "dist/firmware-v0.911/beta/G100DLDR.BIN",
+      "relative_path": "dist/firmware-v0.912/G100DLDR.BIN",
       "target_name": "G100DLDR.BIN",
-      "version": "V0.911 Preview (S9 Menu Beta)",
-      "size": 351176,
-      "sha256": "34b096681c310b14598d06078cce2fbd09e5eb3e5c2bae2123f02f5ceda091b4",
+      "version": "V0.912 Preview",
+      "size": 276208,
+      "sha256": "5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848",
       "required_for_boot": true
     },
     {
       "id": "optional_luts",
-      "relative_path": "dist/firmware-v0.911/NOVALUTS.BIN",
+      "relative_path": "dist/firmware-v0.912/NOVALUTS.BIN",
       "target_name": "NOVALUTS.BIN",
       "size": 721120,
       "sha256": "bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8",
