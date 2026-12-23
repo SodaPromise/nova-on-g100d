@@ -17,6 +17,8 @@ extern int  g100d_set_rec_limit_off(int off);
 extern int  g100d_set_sscan(int on, u32 hz_x100);
 extern int  g100d_set_opengate(int mode);
 extern int  g100d_set_alli(int on);
+extern int  g100d_is_4kphoto(void);
+extern int  g100d_rec_fmt_is_mp4(void);
 
 static void look_changed(item *it) { (void)it; feat_apply_look(); }
 void pages_lang_names(void);
@@ -39,8 +41,21 @@ void g100d_restore_video(void)
     if (cfg.sscan && !g100d_set_sscan(1, (u32)cfg.sscan_hz)) cfg.sscan = 0;
     sync_video_controls();
     if (cfg.open_gate || og_applied) {
-        if (g100d_set_opengate(cfg.open_gate)) og_applied = cfg.open_gate;
+        if (cfg.open_gate && (g100d_is_4kphoto() || !g100d_rec_fmt_is_mp4())) {
+            cfg.open_gate = 0;
+            if (og_applied && g100d_set_opengate(0)) og_applied = 0;
+        } else if (g100d_set_opengate(cfg.open_gate)) og_applied = cfg.open_gate;
         else cfg.open_gate = og_applied;
+    }
+}
+void g100d_og_poll(void)
+{
+    if (og_applied && !p_recording() && g100d_is_4kphoto()) {
+        if (g100d_set_opengate(0)) {
+            og_applied = 0;
+            cfg.open_gate = 0;
+            feat_note(tr("Open gate off: 4K Photo selected (shares the sensor window)"), 2500);
+        }
     }
 }
 static void act_reset(item *it)
@@ -146,7 +161,15 @@ static void curve_panel(const page *p, int sel, int x, int y, int w, int h)
     } else wrap("The camera's own curve for the selected Photo Style.", x + 16, yy, w - 32, T.dim);
 }
 
-/* ---- Browsers: Looks & Live LUTs ---- */
+/* ---- Browsers: Looks & Live LUTs ----
+ * Replaced on camera by Film Shelf and Live LUT screens (menu.c skips any
+ * IT_SUB whose title contains "librar", and s9_g100d.c delegates directly).
+ * Keep the full static item/page tables only for PC regression tests to save
+ * ~24 KiB of FARPOOL on ARM. */
+static const char *inf_cur_look(item *it) { (void)it; return cfg.look ? look_get(cfg.look)->name : tr("Off"); }
+static const char *inf_cur_lut(item *it) { (void)it; return (cfg.lut > 0 && cfg.lut <= n_luts) ? lut_name[cfg.lut - 1] : (n_luts ? tr("Off") : "No NOVALUTS.BIN"); }
+
+#ifdef G100D_REGRESSION
 #include "look_capacity.h"
 static item look_items[PORT_BUILTIN_LOOKS + MAX_USER_LOOKS];
 static page look_pages[N_LOOK_GROUPS + 1];
@@ -163,8 +186,6 @@ static const char *inf_lut_on(item *it) { return cfg.lut == it->min ? "Active" :
 static void pick_look(item *it) { cfg.look = cfg.look == it->min ? 0 : it->min; feat_apply_look(); menu_toast(cfg.look ? look_get(cfg.look)->name : tr("Look off"), 1200); }
 static void pick_lut(item *it) { feat_lut_select(cfg.lut == it->min ? 0 : it->min); menu_toast(cfg.lut ? lut_name[cfg.lut - 1] : (it->min ? tr("Could not load LUT") : tr("LUT off")), 1200); }
 static void look_side(const page *p, int sel, int x, int y, int w, int h) { preview_look = p->items[sel].min; curve_panel(p, sel, x, y, w, h); preview_look = -1; }
-static const char *inf_cur_look(item *it) { (void)it; return cfg.look ? look_get(cfg.look)->name : tr("Off"); }
-static const char *inf_cur_lut(item *it) { (void)it; return (cfg.lut > 0 && cfg.lut <= n_luts) ? lut_name[cfg.lut - 1] : (n_luts ? tr("Off") : "No NOVALUTS.BIN"); }
 static page pg_lut_browser = {"Live LUT library", IC_LAYERS, lut_index, 1, 0, 0};
 static void look_off(item *it) { (void)it; cfg.look = 0; feat_apply_look(); menu_toast(tr("Look off"), 1000); }
 static void lut_off(item *it) { (void)it; feat_lut_select(0); menu_toast(tr("LUT off"), 1000); }
@@ -208,7 +229,6 @@ static void browsers_init(void)
     pg_lut_browser.n = n_lut_index;
 }
 
-#ifdef G100D_REGRESSION
 int g100d_test_browser_capacity(void)
 {
     const int saved_users = n_user_looks, saved_luts = n_luts;
@@ -249,6 +269,10 @@ int g100d_test_browser_capacity(void)
     browsers_init();
     return ok;
 }
+#else
+static const page pg_look_browser = {"Look library", IC_FILTER_VINTAGE, 0, 0, 0, 0};
+static const page pg_lut_browser  = {"Live LUT library", IC_LAYERS, 0, 0, 0, 0};
+static void browsers_init(void) {}
 #endif
 
 static item it_tone[] = {
@@ -400,6 +424,16 @@ static void g100d_og_changed(item *it)
 {
     (void)it;
     if (p_recording()) { cfg.open_gate = og_applied; menu_toast(tr("Stop recording first"), 1600); return; }
+    if (cfg.open_gate && g100d_is_4kphoto()) {
+        cfg.open_gate = og_applied;
+        menu_toast(tr("Open gate off: 4K Photo selected (shares the sensor window)"), 2000);
+        return;
+    }
+    if (cfg.open_gate && !g100d_rec_fmt_is_mp4()) {
+        cfg.open_gate = og_applied;
+        menu_toast(tr("Open gate requires MP4 format"), 1800);
+        return;
+    }
     if (cfg.open_gate && cfg.br4k == 3) {
         cfg.open_gate = og_applied;
         menu_toast(tr("4K 200M needs Open Gate off"), 1600);

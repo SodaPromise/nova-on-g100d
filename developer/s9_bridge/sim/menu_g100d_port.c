@@ -36,6 +36,17 @@ int g100d_test_peek_controls(void)
     for (int i = 0; i < nsects; ++i) {
         open_section(i);
         if (sects[i].kind == SK_SHELF) {
+            int saved_look = cfg.look;
+            if (sh_n > 1) {
+                int alt = (sh_target + 1 < sh_n) ? sh_target + 1 : sh_target - 1;
+                sh_target = alt;
+                menu_key(K_DISP, 0);
+                if (!menu_compact() || cfg.look != sh_list[alt]) return 0;
+                menu_key(K_DISP, 0);
+                if (menu_compact()) return 0;
+                cfg.look = saved_look;
+                feat_apply_look();
+            }
             menu_key(K_PLAY, 0);
             if (stk[sp].scr != SC_DETAIL || !peek_controls_match(0)) return 0;
             pop();

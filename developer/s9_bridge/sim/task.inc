@@ -127,7 +127,12 @@ void gd_ui_msg_hook(const u32 *msg){
    return;
   }
  }
+#ifdef __arm__
  if(gd_ui_orig)gd_ui_orig(msg);
+ else ((gd_disp_fn)0x04C37A8Bu)(msg);
+#else
+ if(gd_ui_orig)gd_ui_orig(msg);
+#endif
 }
 typedef void (*gd_key_fn)(u32,u32);
 static const struct { u16 id,scr,tbl; u8 pg,fl; } gd_spec[6]={

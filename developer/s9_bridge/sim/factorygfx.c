@@ -229,22 +229,33 @@ void g_upper(char *d, const char *s, int n)
 volatile u32 g_text_cut;                                              /* phase 4: how many texts were cut with an ellipsis (truncation checks) */
 int g_textb_fit(const font *f, int x, int y, const char *s, u32 c, int track, int maxw) { char b[128]; s = tr(s); const char *t = fit(f, s, track, maxw, b, sizeof b); if (t != s) g_text_cut++; return text16(f, x, y - f->ascent, t, c, track, 1); }
 int g_textb_cfit(const font *f, int xc, int y, const char *s, u32 c, int track, int maxw) { char b[128]; s = tr(s); const char *t = fit(f, s, track, maxw, b, sizeof b); if (t != s) g_text_cut++; return textb_c(f, xc, y, t, c, track); }
-/* ---- icons: 4-bit rows ---- */
+/* ---- icons: 4-bit RLE (same stream format as glyphs) ---- */
 void g_icon(const icon *set, int id, int x, int y, u32 c)
 {
-    const icon *ic = &set[id]; const u8 *src = asset_blob + ic->off; int stride = (ic->w + 1) / 2;
-    for (int j = 0; j < ic->h; j++) { int yy = y + j; if (yy < cy0 || yy >= cy1) continue; const u8 *r = src + j * stride;
-        for (int i = 0; i < ic->w; i++) { int xx = x + i; u32 a = (i & 1) ? r[i >> 1] & 15 : r[i >> 1] >> 4; if (a && xx >= cx0 && xx < cx1) blend(ROW(yy) + xx, c, a * 17); } }
+    const icon *ic = &set[id];
+    if (!ic->w || !ic->h) return;
+    glyph g = { ic->off, 0, 0, ic->w, ic->h, 0 };
+    glyph_draw(&g, asset_blob, x, y, c);
 }
 void g_icon_scaled(const icon *set, int id, int x, int y, int size, u32 c)
 {
-    const icon *ic = &set[id]; const u8 *src = asset_blob + ic->off; int stride = (ic->w + 1) / 2;
+    const icon *ic = &set[id];
+    if (!ic->w || !ic->h || ic->w * ic->h > 1024) return;
+    u8 buf[1024];
+    const u8 *p = asset_blob + ic->off;
+    int n = ic->w * ic->h, k = 0;
+    while (k < n) {
+        int b = *p++;
+        if (b & 0x80) { int r = (b & 0x7f) + 1; while (r-- && k < n) buf[k++] = 0; }
+        else { int r = (b >> 4) + 1, v = b & 15; while (r-- && k < n) buf[k++] = (u8)v; }
+    }
     for (int j = 0; j < size; j++) { int yy = y + j; if (yy < cy0 || yy >= cy1) continue;
         int sy8 = j * 256 * ic->h / size, sy = sy8 >> 8, fy = sy8 & 255; if (sy >= ic->h - 1) { sy = ic->h - 2; fy = 255; }
         for (int i = 0; i < size; i++) { int xx = x + i; if (xx < cx0 || xx >= cx1) continue;
             int sx8 = i * 256 * ic->w / size, sx = sx8 >> 8, fx = sx8 & 255; if (sx >= ic->w - 1) { sx = ic->w - 2; fx = 255; }
-            #define PX(X, Y) ((u32)(((X) & 1) ? src[(Y) * stride + ((X) >> 1)] & 15 : src[(Y) * stride + ((X) >> 1)] >> 4))
+            #define PX(X, Y) ((u32)buf[(Y) * ic->w + (X)])
             u32 a = (PX(sx, sy) * (256 - fx) + PX(sx + 1, sy) * fx) * (256 - fy) + (PX(sx, sy + 1) * (256 - fx) + PX(sx + 1, sy + 1) * fx) * fy;
+            #undef PX
             a = (a >> 16) * 17; if (a) blend(ROW(yy) + xx, c, a > 255 ? 255 : a); } }
 }
 /* ---- maths ---- */

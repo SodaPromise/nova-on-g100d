@@ -58,7 +58,7 @@ Replace `E:\` with the SD card root. The command verifies and copies:
 
 | File | Role | SHA-256 |
 |---|---|---|
-| `G100DLDR.BIN` | V0.91 core application, 395,464 B | `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4` |
+| `G100DLDR.BIN` | V0.911 core application, 271,144 B | `2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf` |
 | `NOVALUTS.BIN` | optional 326-record LUT pack, 721,120 B | `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8` |
 
 Source and destination hashes are checked. Existing `NOVA.CFG` is left alone. The command refuses if `NOVA.RUN`
@@ -144,7 +144,7 @@ python -B installer/g100d_installer.py ram --restore-hook
 | Interrupted between the two hook halfword writes | Hook may be partial and the next boot may hang; remove the battery to clear all temporary state, then retry on a fresh session. |
 | Installed but black screen/hang before menu | Power down, remove the battery, remove NOVA card, restart stock. Verify card BIN hash/format. Do not repeatedly boot a bad app. |
 | NOVA gone after battery removal | Expected. Run `ram` again; settings and card files persist. |
-| App starts but features misbehave | Use [Troubleshooting](troubleshooting.md); the V0.91 application is hardware-tested, so record the route/step and reproducible behaviour for diagnosis. |
+| App starts but features misbehave | Use [Troubleshooting](troubleshooting.md); the V0.911 application is hardware-tested, so record the route/step and reproducible behaviour for diagnosis. |
 
 ## Validation scope
 
@@ -153,7 +153,7 @@ on wrong firmware/dirty RAM/unknown hook/unknown key, idempotent hook restore, p
 real asset hashes. The existing Unicorn ARM model separately passes 12/12 branches for stock/error fallback, cold
 start, power-switch restart, USB remount task-alive handling, watchdog and recovery paths.
 
-The V0.91 application is hardware-tested. The **new unified host installer** is the part whose 16 tests use a
+The V0.911 application is hardware-tested. The **new unified host installer** is the part whose 16 tests use a
 simulated transport; its physical 90-second settle periods, four-session progress/resume and removal-of-battery recovery
 belong to [the installer acceptance checklist](../developer/TESTPLAN.md).
 
@@ -209,7 +209,7 @@ python -B installer/g100d_installer.py ram-card --sd E:\
 
 | 文件 | 作用 | SHA-256 |
 |---|---|---|
-| `G100DLDR.BIN` | V0.91 核心应用程序，395,464 B | `ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4` |
+| `G100DLDR.BIN` | V0.911 核心应用程序，271,144 B | `2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf` |
 | `NOVALUTS.BIN` | 可选的 326 条记录 LUT 包，721,120 B | `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8` |
 
 源文件和目标文件的哈希都会校验。已有的 `NOVA.CFG` 会保持原样。如果存在 `NOVA.RUN`，命令会中止，因为残留的 `starting` 标记可能有意跳过应用的首次启动。该命令仅操作文件，不需要三个大型 Flash 包。与上游 NOVA 的存储卡辅助工具一样，目标根目录中必须有 `DCIM` 目录，以防误把一个普通文件夹当作存储卡根目录。每个文件都会先对一个同级临时文件执行 fsync，经哈希校验后，再通过原子重命名移到最终位置。
@@ -276,10 +276,10 @@ python -B installer/g100d_installer.py ram --restore-hook
 | 两次钩子半字写入之间被中断 | 钩子可能只写入一部分，下一次启动可能卡死；拔出电池以清除全部临时状态，然后在全新会话中重试。 |
 | 已安装，但菜单出现前黑屏或卡死 | 关机，拔出电池，取出 NOVA 存储卡，重启原厂系统。校验卡内 BIN 的哈希和格式。不要反复启动有问题的应用。 |
 | 拔出电池后 NOVA 消失 | 符合预期。再次运行 `ram`；设置和卡内文件会保留。 |
-| 应用能够启动，但功能表现异常 | 使用[故障排查](troubleshooting.md)；V0.91 应用程序已通过实机验收，因此请记录所用路线/步骤以及可复现的行为，以供诊断。 |
+| 应用能够启动，但功能表现异常 | 使用[故障排查](troubleshooting.md)；V0.911 应用程序已通过实机验收，因此请记录所用路线/步骤以及可复现的行为，以供诊断。 |
 
 ## 验证范围
 
 统一安装器通过 16 项离线测试，包括四会话回读/断点续跑、命令数上限、遇到错误固件、脏 RAM、未知钩子或未知密钥时中止、钩子恢复幂等性、公钥补丁、存储卡准备以及真实资源哈希。现有的 Unicorn ARM 模型另行通过 12/12 条分支，覆盖原厂/错误回退、冷启动、电源开关重启、USB 重新挂载时的任务保活处理、看门狗及恢复路径。
 
-V0.91 应用程序已通过实机验收；仅**新的统一主机端安装器**尚待实机验收，其 16 项测试使用模拟传输。实际的 90 秒稳定等待期、四会话进度/续跑以及拔出电池后的恢复，属于[安装器验收清单](../developer/TESTPLAN.md)的验收范围。
+V0.911 应用程序已通过实机验收；仅**新的统一主机端安装器**尚待实机验收，其 16 项测试使用模拟传输。实际的 90 秒稳定等待期、四会话进度/续跑以及拔出电池后的恢复，属于[安装器验收清单](../developer/TESTPLAN.md)的验收范围。

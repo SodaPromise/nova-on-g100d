@@ -1,10 +1,11 @@
 """Validate the SD app container and simulate loading in isolated virtual RAM only.
 No RTOS thread is run. Model task creation success and failure with a stub."""
 from pathlib import Path
-import hashlib,json,struct,sys,subprocess
+import hashlib,json,re,struct,sys,subprocess
 from unicorn import *
 from unicorn.arm_const import *
 root=Path(__file__).resolve().parent
+VERSION=re.search(r'^#define NOVA_VERSION "([^"]+)"$',(root/'sim/preview_version.h').read_text(encoding='ascii'),re.M)[1]
 prefix='D:/unirtos-toolchain/gcc-arm-none-eabi-10.2.1/bin/arm-none-eabi-'
 def sha(data):return hashlib.sha256(data).hexdigest()
 def probe(case):
@@ -19,7 +20,7 @@ def probe(case):
  data=stage.read_bytes()
  start=0x5380000
  assert data[:4]==b'G100' and len(data)==meta['used'][0]==sy['__img_end']-start
- assert sy['g100d_ldr_entry']==start+4 and b'V0.91 Preview' in data
+ assert sy['g100d_ldr_entry']==start+4 and VERSION.encode() in data
  assert sy['__cache_start']>=start+len(data) and sy['__cache_end']<=sy['g_state']
  assert sy['__far_start']<=sy['gd_worker']<sy['__far_end']
  raw=elf.read_bytes()
@@ -54,7 +55,7 @@ def probe(case):
   assert u.mem_read(sy['g_state'],4)==b'NOVA'
   assert u.mem_read(sy['__cache_end']-4,4)==b'ZZZZ'
   results.append(tid)
- report=dict(version='V0.91 Preview',base='c4b6ae4',case=case,sha256=sha(data),elf_sha256=sha(raw),memory=meta,task_creation_stub=results,stock_write_transport=False,device_tested=False)
+ report=dict(version=VERSION,base='c4b6ae4',case=case,sha256=sha(data),elf_sha256=sha(raw),memory=meta,task_creation_stub=results,stock_write_transport=False,device_tested=False)
  print(case,len(data),sha(data),'SD load probe OK')
  return data,report
 if __name__=='__main__':

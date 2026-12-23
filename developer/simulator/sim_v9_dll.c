@@ -74,6 +74,9 @@ void p_block_flip(int on) { (void)on; }
 int  p_plain_shooting(void) { return 1; }
 static int sim_recording, sim_busy, sim_og, sim_og_error;
 int  p_recording(void) { return sim_recording; }
+int  g100d_is_4kphoto(void) { return 0; }
+int  g100d_rec_fmt_is_mp4(void) { return 1; }
+int  g100d_native_vlog(void) { return 0; }
 int  p_battery_bars(void) { return 3; }
 int  g100d_battery_percent(void) { return 75; }
 void p_state_text(int w, char *d) {
