@@ -5,8 +5,8 @@
 
 [Home](../README.md) · **Features** · [First-time installation](installation-first-time.md) · [Using NOVA](using-nova.md) · [Troubleshooting](troubleshooting.md)
 
-NOVA on G100D V0.911 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D (in both
-**Standard** and optional **S9 Menu Beta** editions). The V0.911 Preview application and active features listed below
+NOVA on G100D V0.912 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D (in both
+**Standard** and optional **S9 Menu Beta** editions). The V0.912 Preview application and active features listed below
 have been verified on the target camera by the maintainer. Screenshots below are 960×640 simulator captures of the
 classic NOVA UI; the 75% battery reading is a fixed simulator sample.
 
@@ -31,7 +31,7 @@ classic NOVA UI; the 75% battery reading is a fixed simulator sample.
 | ![Home with a loaded film and battery](images/screens/06-home-loaded.png) | **Home.** Active film, Live LUT state and five battery bars sit on the large touch tiles. |
 | ![Film shelf with camera styles](images/screens/02-std.png) | **Film shelf.** Grouped film and cinema looks use the original NOVA carousel. |
 | ![Film details with tone curve](images/screens/03-detail.png) | **Film details.** PLAY on the shelf opens curve, description and style information. |
-| ![Loaded film confirmation](images/screens/04-loaded.png) | **Applied feedback.** V0.911 refines the loaded prompt and layout. |
+| ![Loaded film confirmation](images/screens/04-loaded.png) | **Applied feedback.** V0.912 refines the loaded prompt and layout. |
 | ![Live LUT base choices](images/screens/07-lut-base.png) | **Live LUT input base.** Camera-style and V-Log L input choices. |
 | ![Live LUT notice](images/screens/08-lut-notice.png) | **Input-base help.** Explains what the chosen base means for a card LUT. |
 | ![Live LUT wraps to last row](images/screens/09-lut-last.png) | **List wrap.** Up on the first row jumps to the last LUT row. |
@@ -61,7 +61,7 @@ data (`LOOK01.GXL`…`LOOK12.GXL`). They appear as additional selectable looks w
 
 The optional `NOVALUTS.BIN` resource pack provides **326 film LUT records**; two built-in V-Log entries are available
 without it. The pack is verified in [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt). Film rendering, Film WB, variants,
-strength, tone/mixer reset and the 25 monochrome styles at 0/50/100% are covered by PC regression and the V0.911
+strength, tone/mixer reset and the 25 monochrome styles at 0/50/100% are covered by PC regression and the V0.912
 application has passed camera testing, including full-size JPEG output.
 
 ## Tone tuner and colour mixer
@@ -97,7 +97,7 @@ across four scene types, reset, packed Y/C output flags and Film WB 19/96-style 
 Live LUT is NOVA's 9×9×9 colour-table pipeline applied live to the viewfinder, photos and video.
 
 - **Library:** `No LUT`, optional pack films, built-in V-Log entries, custom `LUTnn.GX3` files and short-name `.CUB` files
-  under the card's `LUTS` folder are grouped for navigation. V0.911 wraps from the first row Up to the last row.
+  under the card's `LUTS` folder are grouped for navigation. V0.912 wraps from the first row Up to the last row.
 - **Preview and apply:** SET loads the chosen table into the camera's colour stage; Live LUT preview lets you evaluate a
   table before committing. The last row/step behaviour and persistence fields are covered by PC regression.
 - **Input base:** card LUTs can use the normal camera-style base or **V-Log L** base. The base is selectable per card LUT
@@ -112,7 +112,7 @@ Live LUT is NOVA's 9×9×9 colour-table pipeline applied live to the viewfinder,
 
 ## JPEG grain
 
-V0.911 exposes **Grain (photos)** in Looks → Fine-tune → Grain and texture:
+V0.912 exposes **Grain (photos)** in Looks → Fine-tune → Grain and texture:
 
 | Setting | Behaviour |
 |---|---|
@@ -126,7 +126,7 @@ recording, heartbeat is unavailable or the request is incomplete, the stock requ
 
 - The setting is stored in `NOVA.CFG`. After a fresh application start, loading a film or changing the grain control
   activates the saved selection for that session.
-- All enabled native grain levels have been confirmed on hardware, and the V0.911 menu placement, saving and activation
+- All enabled native grain levels have been confirmed on hardware, and the V0.912 menu placement, saving and activation
   path are included in the accepted application test.
 - RAW data, movies and full-screen live-view grain are not part of this feature. JPEG-only scope is intentional.
 - Earlier lab diagnostics (request counters etc.) were removed in the Preview UI. Offline coverage includes a
@@ -185,7 +185,7 @@ continuous 1% fuel-gauge source is used by this port.
 
 ## Video
 
-The V0.911 **Video** page provides the following active controls (all verified on camera by the maintainer):
+The V0.912 **Video** page provides the following active controls (all verified on camera by the maintainer):
 
 ### Recording-time limit
 
@@ -241,8 +241,8 @@ of the accepted video scope.
 
 ## Evidence
 
-The maintainer has verified the **V0.911 Preview** application (Standard `271,144 B`, SHA-256
-`2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf`; S9 Menu Beta `351,176 B`, SHA-256
+The maintainer has verified the **V0.912 Preview** application (Standard `276,208 B`, SHA-256
+`5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`; S9 Menu Beta `356,244 B`, SHA-256
 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`) and the **full Persistent Flash closed-loop
 workflow** on real DC-G100D V1.5 hardware. Offline ARM layout checks, Windows regression and 17/17 installer tests
 also pass; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
@@ -254,7 +254,7 @@ also pass; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
 
 [首页](../README.md) · **功能** · [首次安装](installation-first-time.md) · [使用 NOVA](using-nova.md) · [故障排查](troubleshooting.md)
 
-G100D 上的 NOVA V0.911 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D。V0.911 应用以及本页列出的各项已实现功能——包括每一项 Video 选项——均已由项目维护者在目标相机上完成测试并验收通过。这些截图是 V0.911 在最终按情境调整 DISP 的更新之前由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
+G100D 上的 NOVA V0.912 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D。V0.912 应用以及本页列出的各项已实现功能——包括每一项 Video 选项——均已由项目维护者在目标相机上完成测试并验收通过。这些截图是 V0.912 在最终按情境调整 DISP 的更新之前由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
 
 <a id="contents"></a>
 ## 目录
@@ -279,7 +279,7 @@ G100D 上的 NOVA V0.911 Preview 将上游 NOVA 界面与色彩工作移植到 P
 | ![已加载胶片并显示电池的主界面](images/screens/06-home-loaded.png) | **Home.** 当前胶片、Live LUT 状态和五格电池指示位于大型触控磁贴上。 |
 | ![带相机风格选项的胶片架](images/screens/02-std.png) | **Film shelf.** 分组排列的胶片与电影风格使用原版 NOVA 轮播。 |
 | ![带色调曲线的胶片详情](images/screens/03-detail.png) | **Film details.** 在胶片架上按 PLAY 可打开曲线、描述与风格信息。 |
-| ![已加载胶片的确认提示](images/screens/04-loaded.png) | **Applied feedback.** V0.911 改进了加载提示与布局。 |
+| ![已加载胶片的确认提示](images/screens/04-loaded.png) | **Applied feedback.** V0.912 改进了加载提示与布局。 |
 | ![Live LUT 输入基础选项](images/screens/07-lut-base.png) | **Live LUT input base.** 相机风格与 V-Log L 输入选项。 |
 | ![Live LUT 提示](images/screens/08-lut-notice.png) | **Input-base help.** 解释所选输入基础对存储卡 LUT 的含义。 |
 | ![Live LUT 回绕到最后一行](images/screens/09-lut-last.png) | **List wrap.** 在第一行按 Up 会跳转到最后一行 LUT。 |
@@ -300,7 +300,7 @@ G100D 上的 NOVA V0.911 Preview 将上游 NOVA 界面与色彩工作移植到 P
 
 胶片架底部的 **My looks** 最多可加载 **12 种由存储卡定义的 `LOOKnn.GXL` 风格**，使用上游的卡内风格数据（`LOOK01.GXL`…`LOOK12.GXL`）。它们会作为额外的可选风格出现，并使用相同的强度与曲线 UI。
 
-可选的 `NOVALUTS.BIN` 资源包提供 **326 条胶片 LUT 记录**；即使不加载该包，也有两条内置 V-Log 条目可用。该资源包已在 [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt) 中校验。胶片渲染、Film WB、变体、强度、色调/混合器重置，以及 25 种单色风格在 0/50/100% 下的表现，均由 PC 回归测试覆盖；V0.911 应用也已通过相机测试，包括全尺寸 JPEG 输出。
+可选的 `NOVALUTS.BIN` 资源包提供 **326 条胶片 LUT 记录**；即使不加载该包，也有两条内置 V-Log 条目可用。该资源包已在 [`dist/SHA256SUMS.txt`](../dist/SHA256SUMS.txt) 中校验。胶片渲染、Film WB、变体、强度、色调/混合器重置，以及 25 种单色风格在 0/50/100% 下的表现，均由 PC 回归测试覆盖；V0.912 应用也已通过相机测试，包括全尺寸 JPEG 输出。
 
 <a id="tone-tuner-and-colour-mixer"></a>
 ## 色调调校器与色彩混合器
@@ -335,7 +335,7 @@ G100D 上的 NOVA V0.911 Preview 将上游 NOVA 界面与色彩工作移植到 P
 
 Live LUT 是 NOVA 的 9×9×9 色彩表管线，实时应用于取景器、照片和视频。
 
-- **Library:** `No LUT`、可选资源包中的胶片、内置 V-Log 条目、自定义 `LUTnn.GX3` 文件，以及存储卡 `LUTS` 文件夹中的短文件名 `.CUB` 文件，均分组以便导航。V0.911 在第一行按 Up 可回绕至最后一行。
+- **Library:** `No LUT`、可选资源包中的胶片、内置 V-Log 条目、自定义 `LUTnn.GX3` 文件，以及存储卡 `LUTS` 文件夹中的短文件名 `.CUB` 文件，均分组以便导航。V0.912 在第一行按 Up 可回绕至最后一行。
 - **Preview and apply:** SET 将所选色彩表载入相机的色彩阶段；Live LUT 预览让你在确认提交之前评估色彩表。最后一行/最后一步行为及持久化字段由 PC 回归测试覆盖。
 - **Input base:** 存储卡 LUT 可使用普通的相机风格基础或 **V-Log L** 基础。输入基础可按每个存储卡 LUT 单独选择，并与其设置一同保存。内置的 V-Log 配套表会随受支持的 V-Log 外观一起加载。
 - **Opacity:** 全局 Live LUT 不透明度在会话内共享，起始为 100%，且不会被写入 `NOVA.CFG`，与上游行为一致。
@@ -345,7 +345,7 @@ Live LUT 是 NOVA 的 9×9×9 色彩表管线，实时应用于取景器、照�
 <a id="jpeg-grain"></a>
 ## JPEG 颗粒
 
-V0.911 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)**：
+V0.912 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)**：
 
 | 设置 | 行为 |
 |---|---|
@@ -356,7 +356,7 @@ V0.911 在 Looks → Fine-tune → Grain and texture 中提供 **Grain (photos)*
 NOVA 会在符合条件的静态图像 JPEG 显影请求中，向 G100D 的原始颗粒阶段请求该效果。原生管线仍负责处理、编码和保存。当已有原生效果、相机正在录制、心跳不可用或请求不完整时，原厂请求保持不变。
 
 - 该设置保存在 `NOVA.CFG` 中。应用全新启动后，加载胶片或更改颗粒控件会为当前会话激活已保存的选择。
-- 所有已启用的原生颗粒级别均已在硬件上确认；V0.911 的菜单位置、保存和激活路径也包含在已验收的应用测试中。
+- 所有已启用的原生颗粒级别均已在硬件上确认；V0.912 的菜单位置、保存和激活路径也包含在已验收的应用测试中。
 - RAW 数据、影片和全屏实时取景颗粒不属于此功能。仅限 JPEG 是有意设定的范围。
 - 较早的实验室诊断信息（请求计数器等）已在 Preview UI 中移除。离线覆盖包括 1,024 次请求的矩阵、36 次参数传输和 12 次原生任务执行（其中包含 5184×3888 用例）；Windows 回归测试则检查颗粒模型和胶片默认值。
 
@@ -403,15 +403,15 @@ NOVA 会在符合条件的静态图像 JPEG 显影请求中，向 G100D 的原�
 <a id="video"></a>
 ## 视频
 
-V0.911 的 **Video** 页面提供以下已启用控件（均已由维护者在相机上实机验证）：
+V0.912 的 **Video** 页面提供以下已启用控件（均已由维护者在相机上实机验证）：
 
 ### 录制时限
 
 **Remove 10m / 29:59 limit** 会在 RAM 中移除原厂的 4K 10 分钟与 FHD 29:59 录制时限，使相机能够显示并利用剩余存储卡容量。将其关闭会恢复原厂限制。该设置保存在 `NOVA.CFG` 中；录制期间不接受更改。它的四个 postboot2 补丁位点已对照原厂镜像完成主机端验证。
 
-### FHD 与 4K 比特率 *（V0.911 临时移除）*
+### FHD 与 4K 比特率 *（V0.912 临时移除）*
 
-| 控件 | V0.911 状态 |
+| 控件 | V0.912 状态 |
 |---|---|
 | FHD 码率提升（原厂 / 50 / 100 Mbps） | 临时移除，待进一步排查高码率停录稳定性后再恢复 |
 | 4K 码率控制（原厂 / 125 / 150 Mbps） | 临时移除，待进一步排查高码率停录稳定性后再恢复 |
@@ -445,5 +445,5 @@ Open Gate 捕获、零拉伸/零绿边输出和机内回放均已在相机上实
 <a id="evidence"></a>
 ## 验收证据
 
-维护者已在 DC-G100D V1.5 实机上完成 **V0.911 Preview** 应用（标准版 `271,144 B`，SHA-256 `2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf`；S9 菜单 Beta 版 `351,176 B`，SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`）以及**持久化 Flash 全流程闭环**的端到端验收；Windows 回归测试、ARM 布局检查与 17/17 安装器离线测试也全部通过；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
+维护者已在 DC-G100D V1.5 实机上完成 **V0.912 Preview** 应用（标准版 `276,208 B`，SHA-256 `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`；S9 菜单 Beta 版 `356,244 B`，SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`）以及**持久化 Flash 全流程闭环**的端到端验收；Windows 回归测试、ARM 布局检查与 17/17 安装器离线测试也全部通过；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 

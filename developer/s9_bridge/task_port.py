@@ -7,6 +7,7 @@ def port(s):
  edit('#include "menu.h"','''#include "menu.h"
 #include "s9menu.h"
 #include "scale43_fast.h"
+#include "hdf_g100d.h"
 extern u32 __far_ldr_start[];
 extern u32 __far_ldr_end[];
 extern int g_prewarm_only;
@@ -15,6 +16,8 @@ static volatile u32 g_need_prewarm;
 #define GKEY_SHUTTER_HALF 0x00000100u
 #define GKEY_SHUTTER_FULL 0x00000200u
 static volatile u32 g_shutter_exit;
+static volatile u32 g_last_shutter, g_last_rec;
+extern int g100d_menu_dial_horiz(void);
 static volatile u32 g_open_mode; /* 1=S9 menu (short MENU), 2=classic NOVA (hold combo) */
 static volatile u32 g_replay_bits, g_replay_scans;
 static u32 g_ui_hook_ok;
@@ -451,6 +454,257 @@ int p_file_write(const char *path, const void *src, u32 len)
     g_heartbeat = 0u;
     return n;
 }''')
+ edit('''extern int g100d_active_grain(void);
+static volatile u32 jpeg_ready;
+static volatile u32 jpeg_level;
+
+/* The two JPEG builders pass a private, 124-byte stack copy. The OEM
+ * selector owns the output, including the format halfword and priority.
+ * No references to the shot, its planes or its settings survive this call. */
+static int jpeg_select(u32 *fx, u32 *out)
+{
+    typedef int (*selector)(u32 *,u32 *);
+    const selector original=(selector)(G100D_PROG_BASE+0x2fffd7u);
+    u32 level=jpeg_level;
+    if (jpeg_ready && level>=1 && level<=3 && g_heartbeat<=150u && !g_state.menu_open) {
+        if (!(fx[3]|fx[6]|fx[8]|fx[13]|fx[18]|fx[20]|fx[22]|fx[26])) {
+            /* Complete the local native grain item, never the shared snapshot. */
+            fx[22]=1;
+            fx[23]=level;
+            fx[24]=0;
+            fx[25]=0;
+        }
+    }
+    return original(fx,out);
+}
+
+#define JPEG_A (G100D_PROG_BASE+0x300224u)
+#define JPEG_B (G100D_PROG_BASE+0x30091cu)
+static void jpeg_detach(void)
+{
+    jpeg_level=0;
+    jpeg_ready=0;
+    unhook_bl_hook(JPEG_A,0xf7ff,0xfed7,(u32)&jpeg_select);
+    unhook_bl_hook(JPEG_B,0xf7ff,0xfb5b,(u32)&jpeg_select);
+}
+static __attribute__((noinline)) void jpeg_attach(void)
+{
+    if (install_bl_hook(JPEG_A,0xf7ff,0xfed7,(u32)&jpeg_select) &&
+        install_bl_hook(JPEG_B,0xf7ff,0xfb5b,(u32)&jpeg_select))
+        jpeg_ready=1;
+    else jpeg_detach();
+}
+static __attribute__((noinline)) void jpeg_update(int recording)
+{
+    int n=g100d_active_grain();
+    jpeg_level=(!recording && !g_state.menu_open && n>=1 && n<=3) ? (u32)n : 0;
+}''', '''extern int g100d_active_grain(void);
+extern int g100d_active_hdf(void);
+extern int g100d_active_hal(void);
+static volatile u32 jpeg_ready;
+static volatile u32 jpeg_level;
+static volatile u32 g_hdf_active;
+static volatile u32 g_hal_active;
+static volatile u32 g_shot_hdf;
+static volatile u32 g_shot_hal;
+static volatile u32 g_nova_skip_grain;
+volatile u32 g_hdf_stats[6]; /* 0:calls 1:hdf_only 2:grain+hdf 3:alloc_fail 4:bad_arg 5:last_w */
+
+static inline u8 *hdf_cpu_ptr(u32 a)
+{
+    if (a - 0x20000000u < 0x10000000u) return (u8 *)a;
+    if (a < 0x50000000u) return (u8 *)(a & 0x0fffffffu);
+    return (u8 *)((a & 0x0fffffffu) - 0x40000000u);
+}
+static inline int hdf_addr_ok(u32 a)
+{
+    return (a < 0x30000000u) || (a >= 0x40000000u && a < 0x50000000u) ||
+           (a >= 0xC0000000u && a < 0xE0000000u);
+}
+static void *hdf_oem_alloc(u32 bytes, u8 **out_cpu, u32 *out_len)
+{
+    typedef void *(*get_pool_fn)(u32);
+    typedef void *(*pool_alloc_fn)(void *, u32);
+    typedef void  (*obj_rel_fn)(void *);
+    typedef void  (*obj_info_fn)(void *, u32 *);
+    void *pool = ((get_pool_fn)(G100D_PROG_BASE + 0x3778A9u))(0x10u);
+    if (!pool) return 0;
+    u32 *pvt = *(u32 **)pool;
+    void *obj = ((pool_alloc_fn)pvt[3])(pool, bytes);
+    ((obj_rel_fn)pvt[1])(pool);
+    if (!obj) return 0;
+    u32 info[3] = {0, 0, 0};
+    u32 *ovt = *(u32 **)obj;
+    ((obj_info_fn)ovt[3])(obj, info);
+    if (!info[1] || info[2] < bytes || !hdf_addr_ok(info[1])) {
+        ((obj_rel_fn)ovt[1])(obj);
+        return 0;
+    }
+    *out_cpu = hdf_cpu_ptr(info[1]);
+    *out_len = info[2];
+    return obj;
+}
+static void hdf_oem_free(void *obj, u8 *cpu, u32 len)
+{
+    typedef void (*obj_rel_fn)(void *);
+    typedef void (*flush_fn)(void *, u32);
+    if (cpu && len) ((flush_fn)(G100D_PROG_BASE + 0x3C78EBu))(cpu, len);
+    if (obj) { u32 *ovt = *(u32 **)obj; ((obj_rel_fn)ovt[1])(obj); }
+}
+
+/* Hook at 0x04DBD87E (sfw_imgfilter.c type-9 submit: bl 0x04E503E0).
+ * Runs on sfw_imgfilter background thread; handles HDF-only, Grain-only, and Grain+HDF. */
+static int hdf_submit_hook(u32 *q, void (*cb)(void))
+{
+    typedef int  (*submit_fn)(u32 *, void (*)(void));
+    typedef int  (*dma_cpy_fn)(u32 *);
+    typedef int  (*slp_fn)(void);
+    typedef void (*flush_fn)(void *, u32);
+    const submit_fn  orig_submit  = (submit_fn) (G100D_PROG_BASE + 0x3D03E1u);
+    const dma_cpy_fn oem_dma_copy = (dma_cpy_fn)(G100D_PROG_BASE + 0x3D0667u);
+    const slp_fn     oem_slp_tsk  = (slp_fn)    (G100D_PROG_BASE + 0x3B6621u);
+    const flush_fn   oem_flush    = (flush_fn)  (G100D_PROG_BASE + 0x3C78EBu);
+
+    /* Use per-shot snapshot latched in jpeg_select so opening MENU right after
+     * pressing shutter never drops HDF or accidentally leaks OEM grain. */
+    u32 hl = g_shot_hdf, al = g_shot_hal, skip_grain = g_nova_skip_grain;
+    g_hdf_stats[0]++;
+    if ((!hl && !al) || !q || !cb || g_heartbeat > 150u) {
+        if (skip_grain && q && cb && (q[5] == q[12] && q[6] == q[13] || oem_dma_copy(q) == 0)) {
+            cb();
+            return 0;
+        }
+        return orig_submit(q, cb);
+    }
+
+    u32 fmt = q[0], w = q[8], h = q[9], yp = q[10], uvp = q[11];
+    u32 dy_raw = q[12], duv_raw = q[13];
+    if ((fmt != 0u && fmt != 1u) || w < 64u || w > 6144u || h < 64u || h > 4608u ||
+        yp < w || uvp < w || !dy_raw || !duv_raw ||
+        !hdf_addr_ok(dy_raw) || !hdf_addr_ok(duv_raw)) {
+        g_hdf_stats[4]++;
+        if (skip_grain && ((q[5] == dy_raw && q[6] == duv_raw) || oem_dma_copy(q) == 0)) {
+            cb();
+            return 0;
+        }
+        return orig_submit(q, cb);
+    }
+    u8 *dy = hdf_cpu_ptr(dy_raw);
+    signed char *duv = (signed char *)hdf_cpu_ptr(duv_raw);
+    if ((u32)dy < 0x00100000u || (u32)duv < 0x00100000u) {
+        g_hdf_stats[4]++;
+        if (skip_grain && ((q[5] == dy_raw && q[6] == duv_raw) || oem_dma_copy(q) == 0)) {
+            cb();
+            return 0;
+        }
+        return orig_submit(q, cb);
+    }
+    u32 hc = (fmt == 0u) ? h : ((h + 1u) >> 1);
+    u32 y_bytes = yp * h, uv_bytes = uvp * hc;
+
+    if (skip_grain) {
+        /* Case A: HDF/Halation ONLY (skip OEM grain + its 39 MiB alloc). */
+        if (q[5] != dy_raw || q[6] != duv_raw) {
+            if (oem_dma_copy(q) != 0) { g_hdf_stats[4]++; return orig_submit(q, cb); }
+            if (duv_raw != dy_raw + y_bytes) oem_flush(duv, uv_bytes);
+        } else {
+            oem_flush(dy, y_bytes);
+            oem_flush(duv, uv_bytes);
+        }
+    } else {
+        /* Case B: OEM Grain + HDF/Halation. Run OEM grain first, then HDF in-place. */
+        int r = orig_submit(q, cb);
+        if (r != 0) return r;
+        oem_slp_tsk();
+        oem_flush(dy, y_bytes);
+        oem_flush(duv, uv_bytes);
+    }
+
+    u32 need = hdf_scratch_bytes(w, h, (int)hl, (int)al);
+    u8 *sc_cpu = 0; u32 sc_len = 0;
+    void *sc_obj = need ? hdf_oem_alloc(need, &sc_cpu, &sc_len) : 0;
+    if (sc_obj && sc_cpu) {
+        hdf_process_yuv(dy, duv, w, h, yp, uvp, fmt, (int)hl, (int)al, sc_cpu, sc_len);
+        hdf_oem_free(sc_obj, sc_cpu, sc_len);
+        g_hdf_stats[skip_grain ? 1 : 2]++;
+        g_hdf_stats[5] = w;
+    } else {
+        g_hdf_stats[3]++;
+    }
+
+    oem_flush(dy, y_bytes);
+    oem_flush(duv, uv_bytes);
+    cb();
+    return 0;
+}
+
+/* The two JPEG builders pass a private, 124-byte stack copy. The OEM
+ * selector owns the output, including the format halfword and priority.
+ * No references to the shot, its planes or its settings survive this call. */
+static int jpeg_select(u32 *fx, u32 *out)
+{
+    typedef int (*selector)(u32 *,u32 *);
+    const selector original=(selector)(G100D_PROG_BASE+0x2fffd7u);
+    u32 level=jpeg_level, hl=g_hdf_active, al=g_hal_active;
+    if (jpeg_ready && (level || hl || al) && g_heartbeat<=150u && !g_state.menu_open) {
+        if (!(fx[3]|fx[6]|fx[8]|fx[13]|fx[18]|fx[20]|fx[22]|fx[26])) {
+            /* Complete the local native grain item, never the shared snapshot. */
+            fx[22]=1;
+            fx[23]=(level>=1u && level<=3u) ? level : 1u;
+            fx[24]=0;
+            fx[25]=0;
+            g_shot_hdf=hl;
+            g_shot_hal=al;
+            g_nova_skip_grain=(level==0u) ? 1u : 0u;
+        } else {
+            /* OEM effect active (e.g. native L.Monochrome grain in fx[22]): never skip OEM grain;
+             * allow HDF/Halation on native grain only if fx[22] was the OEM filter, else yield. */
+            g_shot_hdf=fx[22] ? hl : 0u;
+            g_shot_hal=fx[22] ? al : 0u;
+            g_nova_skip_grain=0u;
+        }
+    } else {
+        g_shot_hdf=0u;
+        g_shot_hal=0u;
+        g_nova_skip_grain=0u;
+    }
+    return original(fx,out);
+}
+
+#define JPEG_A (G100D_PROG_BASE+0x300224u)
+#define JPEG_B (G100D_PROG_BASE+0x30091cu)
+#define HDF_SUBMIT_SITE (G100D_PROG_BASE+0x33d87eu)
+static void jpeg_detach(void)
+{
+    jpeg_level=0;
+    g_hdf_active=0;
+    g_hal_active=0;
+    g_shot_hdf=0;
+    g_shot_hal=0;
+    g_nova_skip_grain=0;
+    jpeg_ready=0;
+    unhook_bl_hook(HDF_SUBMIT_SITE,0xf092,0xfdaf,(u32)&hdf_submit_hook);
+    unhook_bl_hook(JPEG_A,0xf7ff,0xfed7,(u32)&jpeg_select);
+    unhook_bl_hook(JPEG_B,0xf7ff,0xfb5b,(u32)&jpeg_select);
+}
+static __attribute__((noinline)) void jpeg_attach(void)
+{
+    if (install_bl_hook(JPEG_A,0xf7ff,0xfed7,(u32)&jpeg_select) &&
+        install_bl_hook(JPEG_B,0xf7ff,0xfb5b,(u32)&jpeg_select) &&
+        install_bl_hook(HDF_SUBMIT_SITE,0xf092,0xfdaf,(u32)&hdf_submit_hook))
+        jpeg_ready=1;
+    else jpeg_detach();
+}
+static __attribute__((noinline)) void jpeg_update(int recording)
+{
+    int n=g100d_active_grain();
+    int hl=g100d_active_hdf();
+    int al=g100d_active_hal();
+    int ok=(!recording && !g_state.menu_open);
+    jpeg_level=(ok && n>=1 && n<=3) ? (u32)n : 0u;
+    g_hdf_active=(ok && hl>=1 && hl<=3) ? (u32)hl : 0u;
+    g_hal_active=(ok && al>=1 && al<=2) ? (u32)al : 0u;
+}''')
  edit('    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);', '''    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);
     gd_worker = 0; gd_ui_send = 0;
     unhook_bl_hook(0x04C37C28u, 0xF7FFu, 0xFF2Fu, (u32)&gd_ui_msg_hook);
@@ -466,6 +720,40 @@ int p_file_write(const char *path, const void *src, u32 len)
         g_hold_active = 0u;
         g_replay_scans = 0u;
         g_chip_ready = 0u;''')
+ edit('''int  nova_fs_ok(void)
+{
+    return !g_state.menu_open && !g_need_restore_fb && !g_touch_down &&
+           !g_hold_active && !p_recording() && get_lcd_fbs(0, 0, 0) &&
+           g_ticks_ms - g_last_input >= 4000u;
+}''', '''int  nova_fs_ok(void)
+{
+    u32 now = g_ticks_ms;
+    if (p_recording() || g_touch_down || g_hold_active || !get_lcd_fbs(0, 0, 0)) return 0;
+    if (g_last_rec && (now - g_last_rec) < 2000u) return 0;
+    if (g_last_shutter && (now - g_last_shutter) < 3000u) return 0;
+    if (g_state.menu_open) {
+        if (s9_native_active() || g_need_restore_fb) return 0;
+        return (now - g_last_input) >= 1200u;
+    }
+    return !g_need_restore_fb && g_disp_st == DISP_STOCK;
+}''')
+ edit('''    if (g & GKEY_UP)                k |= K_UP;
+    if (g & GKEY_DOWN)              k |= K_DOWN;
+    if (g & (GKEY_LEFT | GKEY_DIAL_L))  k |= K_LEFT;
+    if (g & (GKEY_RIGHT | GKEY_DIAL_R)) k |= K_RIGHT;''', '''    int horiz = g100d_menu_dial_horiz();
+    if (g & GKEY_UP)     k |= K_UP;
+    if (g & GKEY_DOWN)   k |= K_DOWN;
+    if (g & GKEY_LEFT)   k |= K_LEFT;
+    if (g & GKEY_RIGHT)  k |= K_RIGHT;
+    if (g & GKEY_DIAL_L) k |= horiz ? K_LEFT  : K_UP;
+    if (g & GKEY_DIAL_R) k |= horiz ? K_RIGHT : K_DOWN;''')
+ edit('''    u32 held = kbuf[1];
+    if (held) g_last_input = g_ticks_ms;''', '''    u32 held = kbuf[1];
+    if (held) {
+        u32 t = g_ticks_ms ? g_ticks_ms : 1u;
+        g_last_input = t;
+        if (held & (GKEY_SHUTTER_HALF | GKEY_SHUTTER_FULL)) g_last_shutter = t;
+    }''')
  edit('int  p_recording(void) { return (*(volatile u32 *)0x06AF63F0u != 0u) ? 1 : 0; }',
       'int  p_recording(void) { return (*(volatile u8 *)0x06D09E6Du || *(volatile u8 *)0x06D0A3E1u || *(volatile u8 *)0x06D0A3E2u || *(volatile u32 *)0x06AF63F0u) ? 1 : 0; }')
  edit('''    if (g_state.menu_open) {
@@ -634,7 +922,8 @@ int p_file_write(const char *path, const void *src, u32 len)
  body=body.replace('            g_need_vis_sync = 1u;\n            g_ui_dirty = 1u;','''            g_need_vis_sync = 1u;
             g_need_prewarm = 1u;
             g_ui_dirty = 1u;''')
- body=body.replace('            g_hash_valid = 0;\n            g_state.menu_open = 1u;','            g_hash_valid = 0;\n            g_open_app = *(volatile u32 *)0x06A41D8Cu;\n            gd_disp_own();\n            g_state.menu_open = 1u;')
+ body=body.replace('            g_last_input = g_ticks_ms;\n            feat_autosave_tick(g_ticks_ms, 1); /* track dirty state only */','            feat_autosave_tick(g_ticks_ms, 1); /* track dirty + in-menu idle save */')
+ body=body.replace('            g_hash_valid = 0;\n            g_state.menu_open = 1u;','            g_hash_valid = 0;\n            g_last_input = g_ticks_ms ? g_ticks_ms : 1u;\n            g_open_app = *(volatile u32 *)0x06A41D8Cu;\n            gd_disp_own();\n            g_state.menu_open = 1u;')
  body=body.replace('            if (!menu_is_open()) {\n                g_state.menu_open = 0u;','            if (!menu_is_open()) {\n                u32 rk = s9_native_active() ? 2u : 1u;\n                g_state.menu_open = 0u;\n                gd_disp_release(rk);')
  body=body.replace('                g_wait_release = 1u;','                if (g_prev_held) g_wait_release = 1u;')
  body=body.replace('while (g_kq_tail != g_kq_head)', 'while (menu_is_open() && g_kq_tail != g_kq_head)')
@@ -665,11 +954,14 @@ int p_file_write(const char *path, const void *src, u32 len)
  edit('''            if (p_recording()) g_last_input = g_ticks_ms;
             else if ((hud_div & 7u) == 0u) {
                 feat_tick(g_ticks_ms, 0);
-            }''', '''            if (p_recording()) g_last_input = g_ticks_ms;
-            else if ((hud_div & 7u) == 0u) {
-                g100d_og_poll();
-                g100d_vlog_poll();
-                feat_tick(g_ticks_ms, 0);
+            }''', '''            if (p_recording()) g_last_rec = g_ticks_ms ? g_ticks_ms : 1u;
+            else {
+                feat_autosave_tick(g_ticks_ms, 0);
+                if ((hud_div & 7u) == 0u) {
+                    g100d_og_poll();
+                    g100d_vlog_poll();
+                    feat_tick(g_ticks_ms, 0);
+                }
             }''')
  edit('    u32 last_draw = 0u;','    last_draw = 0u;')
  edit('static void nova_task(u32 exinf)', '''static u32 last_draw, g_open_app;

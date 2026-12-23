@@ -141,10 +141,19 @@ TRANSLATIONS = {
     "Teal": "青绿",
     "Mono": "纯白单色",
     "Open NOVA with": "呼出快捷键",
-    "Grain and texture": "颗粒与纹理",
+    "Grain and texture": "颗粒与柔光",
     "Grain (photos)": "颗粒（照片）",
     "JPEG only. After startup, load a film or adjust grain to activate.": "仅 JPEG 照片。开机后加载胶片或调整颗粒即可启用。",
     "Film default": "胶片默认",
+    "Highlight diffusion": "高光扩散 (HDF)",
+    "Film halation": "胶片红晕 (Halation)",
+    "Subtle (1/8)": "柔 (1/8)",
+    "Medium (1/4)": "中 (1/4)",
+    "Strong (1/2)": "强 (1/2)",
+    "Subtle": "弱",
+    "Strong": "强",
+    "JPEG only. Optical highlight bloom (Ricoh HDF / Black Mist look).": "仅 JPEG 照片。高光柔焦光晕（类理光 HDF / 黑柔效果）。",
+    "JPEG only. Warm red-orange halo around bright highlights (CineStill 800T).": "仅 JPEG 照片。强高光边缘红橙色晕光（类 CineStill 800T）。",
     "Low": "弱",
     "Standard": "标准",
     "High": "强",
@@ -541,7 +550,7 @@ def main():
     TRANSLATIONS.update({'Image Quality':'画质','ON':'ON','OFF':'OFF','AUTO':'AUTO','HIGH':'HIGH','STANDARD':'STANDARD','LOW':'LOW','CUSTOM':'CUSTOM','PIP':'PIP','FULL':'FULL','PRESET':'PRESET'})
     all_trans = dict(TRANSLATIONS)
     all_trans.update(FILM_DESCS)
-    md_chars.update('、上下世个中义书亮人仅从仪件优传伸位低余作保信修倍倒值偿储像先光克入全关内准减出分切列删别制削前剩剪割功加动助化区半单南印厂原及发取变口号合同名后否启和唤器噪回围图圈场坐垂型域增声处复多夜大央头夹始子字存定实宽寸对射小尺屏展峰帘帧平幻序度延开式张弧弱强录彩影循心快态恢息感慢成我或所手扩批抖护拍拟拨择括持指按换排接摄摸操放效敏数整文斑新方旋无日时明映是显景智曝更最有期本机果查标样格框模步比水测济消清滑滤演灯灵点烁焦照片版牙率环理用电画界的监盘直相看眼码确示秒移程稳空突第等类精素红级纹线组细终经绕络续维编网置聚能脑自色节范菜蓝行补裁见视览触言计认记设识详语说调质踪转辅辑输辨返远连迟追送选速配醒释重量钟钮锁镜门闪闭间防阴降限除静面音页预频题风饰高麦（）')
+    md_chars.update('、上下世个中义书亮人仅从仪件优传伸位低余作保信修倍倒值偿储像先光克入全关内准减出分切列删别制削前剩剪割功加动助化区半单南印厂原及发取变口号合同名后否启和唤器噪回围图圈场坐垂型域增声处复多夜大央头夹始子字存定实宽寸对射小尺屏展峰帘帧平幻序度延开式张弧弱强录彩影循心快态恢息感慢成我或所手扩批抖护拍拟拨择括持指按换排接摄摸操放效敏数整文斑新方旋无日时明映是显景智曝更最有期本机果查标样格框模步比水测济消清滑滤演灯灵点烁焦照片版牙率环理用电画界的监盘直相看眼码确示秒移程稳空突第等类精素红级纹线组细终经绕络续维编网置聚能脑自色节范菜蓝行补裁见视览触言计认记设识详语说调质踪转辅辑输辨返远连迟追送选速配醒释重量钟钮锁镜门闪闭间防阴降限除静面音页预频题风饰高麦（）散柔胶晕橙黑')
     sm_cps = sorted(ord(c) for c in sm_chars)
     md_cps = sorted(ord(c) for c in md_chars)
     print(f"Translations: {len(all_trans)}, sm glyphs: {len(sm_cps)}, md glyphs: {len(md_cps)}")

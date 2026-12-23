@@ -3,6 +3,21 @@
 **English** · [简体中文](#zh-cn)
 
 
+## V0.912 Preview (2026-12-23)
+
+### G100D-exclusive optical diffusion & film halation (JPEG)
+- **Optical Highlight Diffusion (`Highlight diffusion` / Ricoh HDF & Black Mist look)**: `Off`, `Subtle (1/8)`, `Medium (1/4)`, `Strong (1/2)` under *Looks → Grain and texture*. Hooks G100D's asynchronous still-JPEG filter pipeline (`sfw_imgfilter.c` @ `0x04DBD87E`) using a pure-integer peak-channel extractor (`max(Y, R, B)` in signed MC3231 YCbCr), dual-lobe optical PSF (tight core + wide atmospheric veil), colour-coupled soft compression, and zero-span culling so shadows and midtones stay razor-sharp while lights bloom with their true colour.
+- **CineStill 800T-style Film Halation (`Film halation`)**: `Off`, `Subtle`, `Strong` — generates a warm red-orange halo ring around intense specular borders while keeping bright cores clean white.
+- **Coexistence & zero static BSS**: works standalone (bypassing OEM grain's 39 MiB noise allocation via hardware DMA copy) or stacked together with native JPEG grain and any Film LUT; transiently borrows <1 MiB from OEM DRAM pool `0x04DF78A8(0x10)` with zero static RAM footprint, per-shot snapshot latching (`g_shot_hdf`/`g_shot_hal`), and clean original-photo fallback on allocation failure.
+
+### Usability bug fixes
+- **Fast, reliable `NOVA.CFG` auto-save**: aligned `nova_fs_ok()` to gate only on shutter press (3 s) and recording stop (2 s) instead of all menu keys; restored immediate save on menu close (`~0.2 s`); added a 1.2 s idle in-menu background auto-save so powering off directly from the menu still preserves changed films and settings.
+- **Contextual rear-dial mapping**: fixed rear dial mapping so CCW/CW scrolls Up/Down (`K_UP`/`K_DOWN`) across all vertical list screens (S9 Menu, Home, Live LUT, Video, Overlays, Fine-tune, Interface, Tools) while physical Left/Right modifies the selected item; horizontal Film Shelf, Film Detail, and compact live-preview strip keep Left/Right dial scrolling.
+
+### Dual release editions
+- **Standard (`dist/firmware-v0.912/G100DLDR.BIN`, 276,208 B)**: classic NOVA + 448-slot Chinese glyph cache (`49,216 B` free).
+- **S9 Menu Beta (`dist/firmware-v0.912/beta/G100DLDR.BIN`, 356,244 B)**: S9 Chinese unified menu + 240-slot Chinese glyph cache (`544 B` free).
+
 ## V0.911 Preview (2026-12-23)
 
 ### Dual release editions (slimmed & expanded cache)
@@ -81,6 +96,21 @@
 
 <a id="zh-cn"></a>
 # 变更日志
+
+## V0.912 Preview（2026-12-23）
+
+### G100D 独家自研：高光扩散（HDF / 黑柔）与胶片红晕（Halation）
+- **高光扩散（`高光扩散 (HDF)`，类理光 HDF / 黑柔 1/8–1/2）**：提供 `关 / 柔 (1/8) / 中 (1/4) / 强 (1/2)` 四档（位于「色彩与胶片 → 颗粒与柔光」）。挂接 G100D 后台静态 JPEG 滤镜管线（`sfw_imgfilter.c` @ `0x04DBD87E`），纯整数实现峰值通道高光提取（适配 MC3231 有符号 `s8 Cb/Cr`，霓虹灯与红尾灯均可真实晕光）、1/16 双尺度光学 PSF（紧致灯芯 + 宽幅柔雾）、色彩耦合柔和压缩与零跨度剔除，暗部与中间调保持 100% 锐利、高光按光源本色自然扩散。
+- **胶片红晕（`胶片红晕 (Halation)`，类 CineStill 800T）**：提供 `关 / 弱 / 强` 三档，在强高光紧贴的暗边区域生成紧致红橙色晕光环，同时保持高亮灯芯纯白。
+- **共存与零静态内存**：仅作用于静态 JPEG（不改 RAW / 不影响视频）；可单独开启（通过原厂硬件 DMA 拷贝跳过原厂颗粒 39 MiB 分配），也可与任意胶片 LUT 及原生 JPEG 颗粒同时叠加；按张向原厂池 `0x04DF78A8(0x10)` 临时借用 <1 MiB 显存并立即释放（零静态 `.bss`），具备逐张快照防按 MENU 竞态与分配失败保留干净原图兜底。
+
+### 关键体验 Bug 修复
+- **自动保存提速与菜单内兜底**：修正 `nova_fs_ok()` 仅在快门按下（3 秒）与录像停止（2 秒）后冷却，不再被普通菜单按键卡住 4 秒；补回退出菜单立即落盘（~0.2 秒保存）；新增菜单内停手 1.2 秒自动后台保存，改完胶片直接开着菜单关机也能保住设置。
+- **转盘上下文按键映射修复**：修复所有竖向列表界面（S9 各级菜单、NOVA 首页、Live LUT、视频、叠加显示、微调、界面、工具）中转盘逆时针/顺时针统一为**上下切换选项（`K_UP`/`K_DOWN`）**，方向键左/右负责修改选项状态或跳分组；胶片架、胶片详情与实时预览精简条等横向界面保持转盘左/右翻胶卷。
+
+### 双版本成品
+- **标准版（`dist/firmware-v0.912/G100DLDR.BIN`，276,208 B）**：经典 NOVA + 448 槽中文字库缓存（余 `49,216 B`）。
+- **S9 菜单 Beta 版（`dist/firmware-v0.912/beta/G100DLDR.BIN`，356,244 B）**：S9 中文统一菜单 + 240 槽中文字库缓存（余 `544 B`）。
 
 ## V0.911 Preview（2026-12-23）
 

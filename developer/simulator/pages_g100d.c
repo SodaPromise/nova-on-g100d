@@ -336,13 +336,18 @@ static const char *inf_variant(item *it)
     b[0] = 0; s_cat(b, cfg.film_var ? feat_film_var_name(cfg.look, cfg.film_var) : tr("Canonical")); return b;
 }
 
+extern int hdf_level, hal_level;
 static const char *const GRAINS[] = {"Film default", "Off", "Low", "Standard", "High"};
+static const char *const HDFS[]   = {"Off", "Subtle (1/8)", "Medium (1/4)", "Strong (1/2)"};
+static const char *const HALS[]   = {"Off", "Subtle", "Strong"};
 static void grain_changed(item *it)
 {
     (void)it;
     feat_grain_changed();
     menu_toast(tr(GRAINS[cfg.grain]), 1400);
 }
+static void hdf_changed(item *it) { (void)it; menu_toast(tr(HDFS[hdf_level]), 1400); }
+static void hal_changed(item *it) { (void)it; menu_toast(tr(HALS[hal_level]), 1400); }
 static item it_looks[] = {
  {"Looks", IT_HEADER, 0, -1, 0,0,0,0,0,0,0,0,0,0,0},
  {"Look", IT_SUB, 0, IC_FILTER_VINTAGE, 0, 0,0, 0,0,0,0, 0, &pg_look_browser, "Film stocks (3D LUT films), cinema and camera looks", inf_cur_look},
@@ -356,6 +361,8 @@ static item it_looks[] = {
  {"Colour mixer", IT_SUB, FL_NEW, IC_PALETTE, 0, 0,0, 0,0,0,0, 0, &pg_mix, "Saturation and hue for eight colour bands", 0},
  {"Grain and texture", IT_HEADER, 0, -1, 0,0,0,0,0,0,0,0,0,0,0},
  {"Grain (photos)", IT_CHOICE, FL_EXP, IC_TEXTURE, &cfg.grain, GRAINS, N(GRAINS), 0,0,0,0, grain_changed, 0, "JPEG only. After startup, load a film or adjust grain to activate.", 0},
+ {"Highlight diffusion", IT_CHOICE, FL_NEW, IC_WB_SUNNY, &hdf_level, HDFS, N(HDFS), 0,0,0,0, hdf_changed, 0, "JPEG only. Optical highlight bloom (Ricoh HDF / Black Mist look).", 0},
+ {"Film halation", IT_CHOICE, FL_NEW, IC_FILTER_VINTAGE, &hal_level, HALS, N(HALS), 0,0,0,0, hal_changed, 0, "JPEG only. Warm red-orange halo around bright highlights (CineStill 800T).", 0},
 };
 
 #if 0
