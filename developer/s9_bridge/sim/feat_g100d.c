@@ -808,6 +808,8 @@ static void base_store(const char *n, int v)
     int k = 0; for (; n[k] && k < CUBE_NAME_LEN - 1; k++) base_name[i][k] = n[k]; base_name[i][k] = 0; base_val[i] = (u8)(v ? 1 : 0);
 }
 static int lut_vbase(void) { return cfg.lut > 0 && cfg.lut <= n_luts && feat_lut_base(cfg.lut - 1); }
+extern int g100d_native_vlog(void);
+static int vlog_emu_for(int vb) { return vb && !g100d_native_vlog(); }
 /* bilinear-in-each-axis (trilinear) sample of a 9x9x9 table at 8-bit YCbCr (y, cb, cr) given in Q8 */
 static int lat(int v8q, int *f)                  /* lattice cell of a Q8 8-bit value: nodes at 0,32,..,224,255 */
 {
@@ -830,7 +832,7 @@ static void resample_lift(const u8 *src, u8 *dst)   /* dst(node) = src(lift(node
 /* the table that goes to the hardware for LUT idx before opacity: base applied (V-Log: composed with the lift) */
 int feat_lut_hw_table(int idx, u8 *dst)
 {
-    int vb = feat_lut_base(idx);
+    int vb = cube_preview_only ? feat_lut_base(idx) : vlog_emu_for(feat_lut_base(idx));
     if (vb && idx >= first_cube && idx - first_cube < n_cubes && !cube_preview_only) {   /* .cube: sampled at the lifted points directly (not in the preview) */
         char path[24]; u32 wl; void *cube_work = p_scratch(&wl); cube_path(path, cube_names[idx - first_cube]);
         int rc = cube_convert(path, dst, CUBE_VLOG_LIFT, cube_work, wl, 0); cube_rc[idx - first_cube] = rc; return rc == CUBE_OK;
@@ -843,7 +845,7 @@ int feat_lut_hw_table(int idx, u8 *dst)
 static int lut_loaded_base = -1;
 static int lut_load(int idx)
 {
-    int vb = feat_lut_base(idx);
+    int vb = vlog_emu_for(feat_lut_base(idx));
     if (idx == lut_loaded && vb == lut_loaded_base) return 1;
     int ok = feat_lut_hw_table(idx, lut_tab); lut_loaded = ok ? idx : -1; lut_loaded_base = vb; return ok;
 }
@@ -945,7 +947,7 @@ void feat_apply_engine(void)
 #endif
         p->serial = ++lut_serial;
     } else if (want_lut) {
-        lut_blend(lut_tab, lut_mix, ui_lut_strength, lut_vbase());
+        lut_blend(lut_tab, lut_mix, ui_lut_strength, vlog_emu_for(lut_vbase()));
 #ifndef __arm__
         lut3d_pack(p->packed, lut_mix);
 #endif
@@ -961,6 +963,34 @@ int g100d_wb_gains(int *r, int *g, int *b)
     if (!p || !p->wb_on) return 0;
     *r = p->wb_r; *g = p->wb_g; *b = p->wb_b;
     return 1;
+}
+int g100d_lut_vbase(void) { return vlog_emu_for(lut_vbase()); }
+void g100d_vlog_poll(void)
+{
+    if (lut_vbase() && lut_loaded == cfg.lut - 1 &&
+        lut_loaded_base != vlog_emu_for(1))
+        feat_apply_engine();
+}
+int g100d_vlog_curve_y(int x) { knots k; rec_decode(vlog_rec, &k); return knots_at(&k, x); }
+int g100d_look_sat_pct(void)
+{
+    int pct = 100;
+    if (!lut_vbase() && cfg.look > 0 && cfg.look <= look_count() && !feat_film_is_lut(cfg.look)) {
+        if (cfg.look > n_looks) {
+            int us = user_sat[cfg.look - 1 - n_looks];
+            if (us > 0) pct = 100 + (us - 100) * cfg.look_strength / 100;
+        } else {
+            const look *L = &looks[cfg.look - 1];
+            if (L->has_fam && L->fam && !L->mono) {
+                int sum = 0;
+                for (int i = 0; i < 8; i++) sum += (int)(L->fam[2 * i] | (L->fam[2 * i + 1] << 8));
+                int fs = (sum * 100 + 480) / 961;
+                pct = 100 + (fs - 100) * cfg.look_strength / 100;
+            }
+        }
+    }
+    if (cfg.look_sat) pct = pct * (100 + cfg.look_sat) / 100;
+    return pct < 0 ? 0 : (pct > 200 ? 200 : pct);
 }
 /* the table the camera gets now (film + Live LUT composed), for previews and the tests; 1 = a table is active */
 int feat_hw_table(u8 *dst)

@@ -184,8 +184,8 @@ class FlashCardTests(unittest.TestCase):
     def test_manifest_matches_bundled_assets(self):
         manifest = inst.verify_flash_assets()
         self.assertEqual([p["id"] for p in manifest["packages"]], ["key", "loader", "restore"])
-        self.assertEqual(manifest["app_assets"][0]["version"], "V0.91 Preview")
-        self.assertEqual(manifest["app_assets"][0]["sha256"], "ff72de9ae03b066276151d62fff8b1a10ca1c98168365b2d9b426b270a7c2ef4")
+        self.assertEqual(manifest["app_assets"][0]["version"], "V0.911 Preview")
+        self.assertEqual(manifest["app_assets"][0]["sha256"], "2dcb1296b84c241a408a12ad3f8e60857a8787fe8274af6d805cd1801d3951bf")
         self.assertTrue(manifest["app_assets"][1]["required_for_boot"] is False)
 
     def test_card_staging_each_step(self):

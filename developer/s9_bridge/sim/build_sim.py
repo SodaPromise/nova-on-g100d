@@ -32,7 +32,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     subprocess.run([sys.executable, str(HERE / "gen_zh_font.py")], check=True)
     generate(upstream, OUT)
-    original = ["gfx.c", "can.c", "filmdb.c", "looks.c", "lutc.c", "lut3d.c", "cube.c"]
+    original = ["filmdb.c", "looks.c", "lutc.c", "lut3d.c", "cube.c"]
     local = ["menu_g100d_port.c", "feat_g100d.c", "pages_g100d.c", "i18n_g100d.c",
              "sim_v9_dll.c","adapter.c","s9_g100d.c", "grain_host.c", "still_grain.c"]
     dll = OUT / ("test_port.dll" if args.test else "g100d_v9_sim.dll")
@@ -42,7 +42,7 @@ def main():
          "-DCUBE_HOST", *flags,
         "-I", str(HERE), "-I", str(OUT), "-I", str(upstream),
         *(str(upstream / name) for name in original),
-        *(str(HERE / name) for name in local), str(OUT / "ui_g100d_generated.c"), str(OUT / "assets.c"),
+        *(str(HERE / name) for name in local), str(OUT / "can_g100d_generated.c"), str(OUT / "gfx_g100d_generated.c"), str(OUT / "ui_g100d_generated.c"), str(OUT / "assets.c"),
         "-o", str(dll),
     ], check=True)
     print(f"{VERSION} {dll}", flush=True)

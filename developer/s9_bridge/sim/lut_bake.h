@@ -50,10 +50,14 @@ static int lb_atan2_256(int y, int x)
     return (256 - a) & 255;
 }
 
-/* Build 64-entry luma remapping table from NOVA's exact look_curve_y()!
- * tone_lk = 0 for Tone Tuner only, or cfg.look for non-LUT curve Look + Tone Tuner.
+extern int g100d_lut_vbase(void);
+extern int g100d_vlog_curve_y(int x);
+extern int g100d_look_sat_pct(void);
+
+/* Build 64-entry luma remapping table from NOVA's exact look_curve_y() / vlog_rec!
+ * tone_lk = -2 for V-Log L pre-LUT base (out_max=255), 0 for Tone Tuner only, or cfg.look for curve Look.
  */
-static void lb_build_tone_lut64(int tone_lk, u8 out64[64])
+static void lb_build_tone_lut64(int tone_lk, u8 out64[64], int out_max)
 {
     for (int k = 0; k < 64; k++) {
         /* Target stock output in 0..16384 */
@@ -67,8 +71,8 @@ static void lb_build_tone_lut64(int tone_lk, u8 out64[64])
             else hi = mid;
         }
         int x14 = (lo + hi) >> 1;
-        int y_new = look_curve_y(tone_lk, x14); /* 0..16384 */
-        out64[k] = (u8)lb_clamp((y_new * 63 + 8192) >> 14, 0, 63);
+        int y_new = (tone_lk == -2) ? g100d_vlog_curve_y(x14) : look_curve_y(tone_lk, x14); /* 0..16384 */
+        out64[k] = (u8)lb_clamp((y_new * out_max + 8192) >> 14, 0, out_max);
     }
 }
 
@@ -84,15 +88,18 @@ typedef union {
 static int lut_bake_final(u8 dst[LUT9_BYTES], u8 base[LUT9_BYTES])
 {
     int has_hw_lut = feat_hw_table(base);
-    int has_curve_look = (cfg.look > 0 && cfg.look <= look_count() && !feat_film_is_lut(cfg.look));
+    int has_vlog_base = g100d_lut_vbase();
+    int has_curve_look = (!has_vlog_base && cfg.look > 0 && cfg.look <= look_count() && !feat_film_is_lut(cfg.look));
     int has_tone = tone_active();
     int has_mixer = mixer_active();
+    int look_sat = g100d_look_sat_pct();
+    int has_sat = (look_sat != 100);
 
     extern int g100d_wb_gains(int *, int *, int *);
     int wr = 100, wg = 100, wb = 100;
     int has_wb = g100d_wb_gains(&wr, &wg, &wb);
 
-    if (!has_hw_lut && !has_curve_look && !has_tone && !has_mixer && !has_wb) {
+    if (!has_hw_lut && !has_vlog_base && !has_curve_look && !has_tone && !has_mixer && !has_wb && !has_sat) {
         return 0;
     }
 
@@ -100,8 +107,10 @@ static int lut_bake_final(u8 dst[LUT9_BYTES], u8 base[LUT9_BYTES])
         lut9_identity(base);
     }
 
-    /* Stage 1: Pre-LUT White Balance shift (in BT.601 RGB -> YCbCr -> sample base) */
-    if (has_wb) {
+    /* Stage 1: Pre-LUT White Balance shift and/or V-Log L base curve (Standard^-1 -> V-Log L) */
+    if (has_wb || has_vlog_base) {
+        u8 vlog_y[64];
+        if (has_vlog_base) lb_build_tone_lut64(-2, vlog_y, 255);
         for (int iy = 0; iy < 9; iy++) {
             int y8 = (iy == 8) ? 255 : (iy * 32);
             for (int icb = 0; icb < 9; icb++) {
@@ -110,21 +119,28 @@ static int lut_bake_final(u8 dst[LUT9_BYTES], u8 base[LUT9_BYTES])
                 for (int icr = 0; icr < 9; icr++) {
                     int cr8 = (icr == 8) ? 255 : (icr * 32);
                     int crs = cr8 - 128;
+                    int sy = y8 << 8, scb = cb8 << 8, scr = cr8 << 8;
 
-                    /* BT.601 full-range YCbCr -> RGB (0..255) */
-                    int r = lb_clamp(y8 + ((359 * crs + 128) >> 8), 0, 255);
-                    int g = lb_clamp(y8 - ((88 * cbs + 183 * crs + 128) >> 8), 0, 255);
-                    int b = lb_clamp(y8 + ((454 * cbs + 128) >> 8), 0, 255);
+                    if (has_wb) {
+                        /* BT.601 full-range YCbCr -> RGB (0..255) */
+                        int r = lb_clamp(y8 + ((359 * crs + 128) >> 8), 0, 255);
+                        int g = lb_clamp(y8 - ((88 * cbs + 183 * crs + 128) >> 8), 0, 255);
+                        int b = lb_clamp(y8 + ((454 * cbs + 128) >> 8), 0, 255);
 
-                    /* Apply WB gains */
-                    r = lb_clamp((r * wr + 50) / 100, 0, 255);
-                    g = lb_clamp((g * wg + 50) / 100, 0, 255);
-                    b = lb_clamp((b * wb + 50) / 100, 0, 255);
+                        /* Apply WB gains */
+                        r = lb_clamp((r * wr + 50) / 100, 0, 255);
+                        g = lb_clamp((g * wg + 50) / 100, 0, 255);
+                        b = lb_clamp((b * wb + 50) / 100, 0, 255);
 
-                    /* RGB -> BT.601 YCbCr in Q8 */
-                    int sy  = lb_clamp((77 * r + 150 * g + 29 * b) >> 8, 0, 255) << 8;
-                    int scb = lb_clamp(128 + ((-43 * r - 85 * g + 128 * b) >> 8), 0, 255) << 8;
-                    int scr = lb_clamp(128 + ((128 * r - 107 * g - 21 * b) >> 8), 0, 255) << 8;
+                        /* RGB -> BT.601 YCbCr in Q8 */
+                        sy  = lb_clamp((77 * r + 150 * g + 29 * b) >> 8, 0, 255) << 8;
+                        scb = lb_clamp(128 + ((-43 * r - 85 * g + 128 * b) >> 8), 0, 255) << 8;
+                        scr = lb_clamp(128 + ((128 * r - 107 * g - 21 * b) >> 8), 0, 255) << 8;
+                    }
+                    if (has_vlog_base) {
+                        int yi = lb_clamp((sy * 63 + 32640) >> 16, 0, 63);
+                        sy = (int)vlog_y[yi] << 8;
+                    }
 
                     int out[3];
                     lut9_sample(base, sy, scb, scr, out);
@@ -139,16 +155,18 @@ static int lut_bake_final(u8 dst[LUT9_BYTES], u8 base[LUT9_BYTES])
         for (int i = 0; i < LUT9_BYTES; i++) dst[i] = base[i];
     }
 
-    /* Stage 2: Tone Tuner 6-param curve + non-LUT Look curve */
+    /* Stage 2: Tone Tuner 6-param curve + non-LUT Look curve + Look/GXL saturation */
     int is_mono_look = (has_curve_look && look_get(cfg.look)->mono);
-    if (has_tone || has_curve_look) {
+    if (has_tone || has_curve_look || has_sat) {
         u8 tone_y[64];
-        int tone_lk = has_curve_look ? cfg.look : 0;
-        lb_build_tone_lut64(tone_lk, tone_y);
+        if (has_tone || has_curve_look) {
+            int tone_lk = has_curve_look ? cfg.look : 0;
+            lb_build_tone_lut64(tone_lk, tone_y, 63);
+        }
         for (int i = 0; i < LUT9_BYTES; i += 3) {
-            int y0 = dst[i];
-            int y1 = tone_y[y0 & 63];
-            dst[i] = (u8)y1;
+            if (has_tone || has_curve_look) {
+                dst[i] = tone_y[dst[i] & 63];
+            }
             if (is_mono_look) {
                 /* Monochrome curve look: blend chroma toward neutral 32 by cfg.look_strength */
                 int s = cfg.look_strength;
@@ -156,6 +174,11 @@ static int lut_bake_final(u8 dst[LUT9_BYTES], u8 base[LUT9_BYTES])
                 int cr = dst[i + 2] - 32;
                 dst[i + 1] = (u8)(32 + (cb * (100 - s)) / 100);
                 dst[i + 2] = (u8)(32 + (cr * (100 - s)) / 100);
+            } else if (has_sat) {
+                int cb = (int)dst[i + 1] - 32;
+                int cr = (int)dst[i + 2] - 32;
+                dst[i + 1] = (u8)lb_clamp(32 + (cb * look_sat) / 100, 0, 63);
+                dst[i + 2] = (u8)lb_clamp(32 + (cr * look_sat) / 100, 0, 63);
             }
         }
     }

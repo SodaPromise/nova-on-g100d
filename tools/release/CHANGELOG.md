@@ -3,6 +3,29 @@
 **English** · [简体中文](#zh-cn)
 
 
+## V0.911 Preview (2026-12-23)
+
+### Dual release editions (slimmed & expanded cache)
+- **Standard (`dist/firmware-v0.911/G100DLDR.BIN`, 271,144 B, −124.3 KiB vs V0.91)**: classic NOVA only with all S9 code/assets stripped at compile time (`s9_std_stub.c`) and an expanded **448-slot / 60 KiB** O(1) hash-indexed LRU Chinese glyph cache.
+- **S9 Menu Beta (`dist/firmware-v0.911/beta/G100DLDR.BIN`, 351,176 B, −44.3 KiB vs V0.91)**: adds the Lumix S9-style Chinese unified menu on short `MENU` with an expanded **240-slot / 33 KiB** O(1) hash-indexed LRU Chinese glyph cache.
+
+### Stability & GX85-parity bug fixes
+- Fixed power-off warm-restart freeze when shutting down while S9 Menu is open (clean unhook on `nova_task` start and crash-loop skip, plus atomic 32-bit aligned hook patching).
+- Added G100D native **V-Log L** auto-bypass (`0x0865F434` / Custom style `0x0865F43E`): skips simulated V-Log curve & black lift when real V-Log L is active, preventing double V-Log while keeping GX85-equivalent emulation under Standard and other styles.
+- Fixed Film Shelf & Live LUT direct live preview (`Try live` / `DISP`): entering peek mode now immediately applies the highlighted film, LUT, or `Off` selection without requiring a left/right step first.
+- Wired `p_recording()` to G100D's real `evm_recmovr.c` state flags so menu open and recording-unsafe actions are reliably blocked during video recording.
+- Added OpenGate ↔ 4K Photo dual-flag guard (`0x08662A3C` bit 9 + `0x0865FA10`): blocks enabling OpenGate during 4K Photo mode and auto-disables OpenGate with a notice if switched into 4K Photo mode.
+- Fixed `Fn1` long-press key leak by masking `kbuf[2]` edge bits during long-press hold.
+- Hardened `.cube` non-4-byte-aligned reads, `NOVA.CFG` write/verify checks, and watchdog heartbeats across SD I/O and visibility reapply.
+
+### Firmware slimming & smooth UI rendering
+- Pruned unused accented-Latin glyphs/kerning and unused icons, RLE-compressed active UI icons, guarded test-only `FARPOOL` arrays, and compile-time stripped S9 from Standard.
+- Upgraded Chinese glyph cache to 128-bucket O(1) hash lookup + true LRU eviction + arena hot-glyph skip, eliminating FIFO cache thrashing on secondary-screen → Home returns (`81 / 78` IPC misses → `0`).
+- Added two-phase pre-warm rendering (`g_prewarm_only`) so missing Chinese glyphs load before Band 0 writes to the live OSD framebuffer.
+- Added ARMv7 `uhadd8` 4:3 scaler (`scale43_fast.h`) with source-side OSD conversion, flat-span fast path, direct `d0` writes, and per-4-row (`15 KiB < 32 KiB L1`) lockless `DCCMVAC + dsb sy` flush for Classic NOVA (keeping S9 end-of-frame merged flush).
+- Switched UI animation timing to G100D's real 1.6875 MHz hardware down-counter for exact 1:1 spring speed.
+- Optimized bit-exact SWAR `blend()`/`fill_span()` (3.2×), row-hoisted fixed-point `can_backdrop()`/`can_stage()` (2.1×), band-culled $O(N)$ `ui_wrap()` (6.3×), 8-word `g_band_hash()`, `BAND_H` 12→24, and removed the 220 ms `tr_on` screen-switch dim fade.
+
 ## V0.91 Preview (2026-12-22)
 
 ### Dual release editions
@@ -58,6 +81,29 @@
 
 <a id="zh-cn"></a>
 # 变更日志
+
+## V0.911 Preview（2026-12-23）
+
+### 双版本瘦身与字库扩容
+- **标准版（`dist/firmware-v0.911/G100DLDR.BIN`，271,144 B，较 V0.91 缩减 124.3 KiB）**：编译期彻底剥离 S9 代码与资源（`s9_std_stub.c`），配备扩容后的 **448 槽 / 60 KiB** O(1) 哈希 LRU 中文字库缓存。
+- **S9 菜单 Beta 版（`dist/firmware-v0.911/beta/G100DLDR.BIN`，351,176 B，较 V0.91 缩减 44.3 KiB）**：短按 `MENU` 呼出 S9 中文统一菜单，配备扩容后的 **240 槽 / 33 KiB** O(1) 哈希 LRU 中文字库缓存。
+
+### 稳定性与 GX85 对齐修复
+- 修复开着 S9 菜单直接关机后热重启（电源开关 OFF→ON）卡死的问题（启动与崩溃跳过路径完整还原钩子 + 32 位对齐原子补丁）；
+- 新增 G100D 原厂 **V-Log L** 自动识别防双重叠加（检测 `0x0865F434` 及自定义格调 `0x0865F43E`），开启原厂真 V-Log L 时自动跳过模拟曲线与抬黑，1:1 裸套还原 `.CUB` LUT，在标准等普通格调下仍保持与 GX85 一致的完整模拟；
+- 修复胶片架与实时 LUT 直接按 `DISP` / 点「实时预览」不生效的 Bug（进入预览立即应用当前光标所选胶片、LUT 或「关闭」行，预览内切到「关闭」行同步关闭 LUT）；
+- 修复录像状态检测 `p_recording()`（对接 `evm_recmovr.c` 真实标志），录像中可靠拦截菜单呼出与不安全操作；
+- 补齐 OpenGate 与 4K 照片模式双向互斥保护（`0x08662A3C` bit 9 + `0x0865FA10`）：4K 照片下禁止开启 OpenGate，开着 OpenGate 切入 4K 照片时自动关闭并提示；
+- 修复长按 `Fn1` 呼出 NOVA 时 `kbuf[2]` 边沿未屏蔽导致的按键泄漏；
+- 加固 `.cube` 非对齐读取、`NOVA.CFG` 写入校验与 SD I/O / 图层刷新期间的看门狗喂狗保护。
+
+### 固件瘦身与界面丝滑刷新优化
+- 裁剪未用重音拉丁字形/字距与未引用图标、图标 4-bit RLE 压缩、收拢测试用 `FARPOOL` 数组，并在标准版剥离 S9 模块；
+- 字库缓存升级为 128 桶 O(1) 哈希查表 + 真 LRU 淘汰 + arena 热字跳过，彻底解决胶片页/视频设置/实时 LUT 退回主菜单时的 FIFO 缓存雪崩（字库跨任务 IPC 未命中 `81 / 78 次 → 0 次`）；
+- 新增两阶段「先预热缺字，再写显存」（`g_prewarm_only`），冷启动或切页时先静默加载缺失汉字再一次性高速刷屏，消除边等字边从上往下卡顿加载；
+- 新增 ARMv7 `uhadd8` 4:3 缩放器（`scale43_fast.h`，不碰浮点/NEON 寄存器），源端转 OSD 字节序 + 纯色快路径 + `d0` 直写，Classic NOVA 改用每 4 行（`15 KiB < 32 KiB L1`）无锁 `DCCMVAC + dsb sy` 流式刷出消除大块波纹，S9 菜单保留帧末合并刷出；
+- 接入 G100D 真实 1.6875 MHz 硬件自由计数定时器，实现 1:1 真实时间动画配速；
+- 软件渲染热路径全面提速：逐位精确 SWAR `blend()`/`fill_span()`（3.2×）、行外提无除法 `can_backdrop()`/`can_stage()`（2.1×）、条带裁剪与 $O(N)$ 中文换行 `ui_wrap()`（6.3×）、8 字展开 `g_band_hash()`、`BAND_H` 12→24，并移除切屏 220ms 全屏淡入黑幕 `tr_on`。
 
 ## V0.91 Preview（2026-12-22）
 
