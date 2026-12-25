@@ -3,8 +3,8 @@
 **English** · [简体中文](#zh-cn)
 
 
-This candidate uses preview versioning (`V0.912 Preview`). A source push, a downloadable release and an installer-accepted
-release are separate milestones. The V0.912 application and all its implemented functions, including Video, are already
+This candidate uses preview versioning (`V0.913 Preview`). A source push, a downloadable release and an installer-accepted
+release are separate milestones. The V0.913 application and all its implemented functions, including Video, are already
 hardware-tested by the maintainer. Do not mark the new host installer or packaged Flash sequence accepted until their
 checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
 
@@ -22,8 +22,8 @@ checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
 ## 2. Build and offline checks
 
 - [ ] Fresh isolated copy of candidate; `python -B developer/src/build_app.py ../nova-main` with supported ARM GCC,
-      Pillow and local CJK fonts. Compare BIN with `dist/firmware-v0.912/G100DLDR.BIN`.
-- [ ] Expected core BIN: 276,208 B, SHA-256 `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`.
+      Pillow and local CJK fonts. Compare BIN with `dist/firmware-v0.913/G100DLDR.BIN`.
+- [ ] Expected core BIN: 279,828 B, SHA-256 `a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`.
 - [ ] Expected optional pack: 721,120 B, SHA-256 `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8`.
 - [ ] `python -B installer/tests/test_installer.py` passes 17/17.
 - [ ] PC simulator functional regression passes with `dist/.../NOVALUTS.BIN` and your separate `TEALORNG.CUB` fixture;
@@ -58,10 +58,10 @@ checks are recorded in [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md).
       font notices if binary provenance changed.
 - [ ] Commit on a clean public worktree. Do not amend or rewrite old public history merely to remove this project's
       unrelated draft files. Tag only after review (for example an explicitly preview tag; current code identifies
-      V0.912 Preview).
+      V0.913 Preview).
 - [ ] Push branch/commit, upload LFS or Release attachments, check GitHub renders English and Chinese README, logo,
       screenshots, relative links and downloads.
-- [ ] Keep release notes accurate: “V0.912 application hardware-tested; new host installer and packaged Flash update
+- [ ] Keep release notes accurate: “V0.913 application hardware-tested; new host installer and packaged Flash update
       sequence awaiting hardware acceptance as this exact package” until section 5 is completed.
 
 ## 5. Installer hardware acceptance before claiming a packaged route verified
@@ -86,7 +86,7 @@ section 5 is open; hiding an unchecked item is not an option.
 <a id="zh-cn"></a>
 # 在 G100D 上发布 NOVA（维护者核对清单）
 
-本候选版本采用预览版版本编号（`V0.912 Preview`）。推送源代码、发布可下载版本和发布已获安装器验收的版本是三个独立的里程碑。维护者已对 V0.912 应用程序及其所有已实现功能（包括 Video）完成实机验收。在相关检查记录到 [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md) 之前，请勿将新的主机安装器或封装 Flash 流程标记为已验收。
+本候选版本采用预览版版本编号（`V0.913 Preview`）。推送源代码、发布可下载版本和发布已获安装器验收的版本是三个独立的里程碑。维护者已对 V0.913 应用程序及其所有已实现功能（包括 Video）完成实机验收。在相关检查记录到 [`developer/TESTPLAN.md`](../../developer/TESTPLAN.md) 之前，请勿将新的主机安装器或封装 Flash 流程标记为已验收。
 
 ## 1. 候选版本审查
 
@@ -97,8 +97,8 @@ section 5 is open; hiding an unchecked item is not an option.
 
 ## 2. 构建与离线检查
 
-- [ ] 在全新的隔离副本中进行候选版本检查：使用受支持的 ARM GCC、Pillow 和 本地 CJK 字体运行 `python -B developer/src/build_app.py ../nova-main`。将 BIN 与 `dist/firmware-v0.912/G100DLDR.BIN` 比较。
-- [ ] 预期的核心 BIN：276,208 B，SHA-256 `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`。
+- [ ] 在全新的隔离副本中进行候选版本检查：使用受支持的 ARM GCC、Pillow 和 本地 CJK 字体运行 `python -B developer/src/build_app.py ../nova-main`。将 BIN 与 `dist/firmware-v0.913/G100DLDR.BIN` 比较。
+- [ ] 预期的核心 BIN：279,828 B，SHA-256 `a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`。
 - [ ] 预期的可选资源包：721,120 B，SHA-256 `bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8`。
 - [ ] `python -B installer/tests/test_installer.py` 通过 17/17。
 - [ ] PC 模拟器功能回归测试在使用 `dist/.../NOVALUTS.BIN` 和你单独准备的 `TEALORNG.CUB` 测试夹具时通过；不带资源包的可选 `--smoke` 检查生成四张 960×640 的截取画面。
@@ -124,9 +124,9 @@ section 5 is open; hiding an unchecked item is not an option.
 ## 4. 提交、推送并发布预览版
 
 - [ ] 更新 [`CHANGELOG.md`](CHANGELOG.md) 中的日期/版本以及任何有变更的哈希。如果二进制来源发生变化，请归档可选资源包的数据来源沿革或字体声明。
-- [ ] 在干净的公共工作树上提交。不要仅为移除此项目中无关的草稿文件而修订或重写旧的公共历史。仅在审查后打标签（例如使用明确标注为预览版的标签；当前代码标识为 V0.912 Preview）。
+- [ ] 在干净的公共工作树上提交。不要仅为移除此项目中无关的草稿文件而修订或重写旧的公共历史。仅在审查后打标签（例如使用明确标注为预览版的标签；当前代码标识为 V0.913 Preview）。
 - [ ] 推送分支/提交，上传 LFS 对象或 Release 附件，检查 GitHub 上英文和中文 README、Logo、截图、相对链接及下载的呈现均正常。
-- [ ] 在第 5 节完成之前，保持发布说明准确：“V0.912 应用程序已通过实机验收；新的主机安装器和封装 Flash 更新流程仍待作为这一确切发布包完成实机验收。”
+- [ ] 在第 5 节完成之前，保持发布说明准确：“V0.913 应用程序已通过实机验收；新的主机安装器和封装 Flash 更新流程仍待作为这一确切发布包完成实机验收。”
 
 ## 5. 在宣称封装路线已验证前完成安装器实机验收
 

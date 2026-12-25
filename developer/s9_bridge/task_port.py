@@ -8,6 +8,7 @@ def port(s):
 #include "s9menu.h"
 #include "scale43_fast.h"
 #include "hdf_g100d.h"
+#include "livend_g100d.h"
 extern u32 __far_ldr_start[];
 extern u32 __far_ldr_end[];
 extern int g_prewarm_only;
@@ -501,6 +502,156 @@ static __attribute__((noinline)) void jpeg_update(int recording)
 }''', '''extern int g100d_active_grain(void);
 extern int g100d_active_hdf(void);
 extern int g100d_active_hal(void);
+extern int g100d_active_efc(void);
+extern int g100d_active_livend(void);
+volatile u32 g_livend_mode;
+volatile u32 g_livend_max_frames;
+static volatile u32 g_livend_ready;
+static volatile u32 g_livend_merged_frame;
+static volatile u32 g_livend_stop_sent;
+static volatile u32 g_livend_stop_scans;
+
+/* Hook at G100D V1.5 Live View Composite 3 worker merge call sites (0x04DE5090 / 0x04DE5222 / 0x04DE53CA).
+ * Re-entrant across 3 concurrent Cortex-A7 worker threads: replaces stock bright-compare (0x04DE4E2E)
+ * with unbiased 12-bit packed RAW running average when LiveND is active. */
+static void livend_merge_hook(const u32 *prev, const u32 *cur, u32 *out)
+{
+    u32 mode = g_livend_mode;
+    if (!mode || g_heartbeat > 150u) {
+        ((void (*)(const u32 *, const u32 *, u32 *))0x04DE4E2Fu)(prev, cur, out);
+        return;
+    }
+    u32 frame = *(volatile u32 *)(0x06A46A3Cu + 0x28u);
+    u32 lim = g_livend_max_frames;
+    if (lim && frame >= (lim + 1u) && g_livend_merged_frame < frame) g_livend_merged_frame = frame;
+    livend_merge_80px(prev, cur, out, frame, lim);
+}
+
+#define LIVEND_W1 (G100D_PROG_BASE + 0x365090u)
+#define LIVEND_W2 (G100D_PROG_BASE + 0x365222u)
+#define LIVEND_W3 (G100D_PROG_BASE + 0x3653CAu)
+static void livend_detach(void)
+{
+    g_livend_mode = 0u;
+    g_livend_max_frames = 0u;
+    g_livend_ready = 0u;
+    g_livend_merged_frame = 0u;
+    g_livend_stop_sent = 0u;
+    g_livend_stop_scans = 0u;
+    unhook_bl_hook(LIVEND_W1, 0xF7FFu, 0xFECDu, (u32)&livend_merge_hook);
+    unhook_bl_hook(LIVEND_W2, 0xF7FFu, 0xFE04u, (u32)&livend_merge_hook);
+    unhook_bl_hook(LIVEND_W3, 0xF7FFu, 0xFD30u, (u32)&livend_merge_hook);
+}
+static __attribute__((noinline)) void livend_attach(void)
+{
+    if (install_bl_hook(LIVEND_W1, 0xF7FFu, 0xFECDu, (u32)&livend_merge_hook) &&
+        install_bl_hook(LIVEND_W2, 0xF7FFu, 0xFE04u, (u32)&livend_merge_hook) &&
+        install_bl_hook(LIVEND_W3, 0xF7FFu, 0xFD30u, (u32)&livend_merge_hook)) {
+        g_livend_ready = 1u;
+    } else {
+        livend_detach();
+    }
+}
+int g100d_livend_sync(void)
+{
+    int m = g_livend_ready ? g100d_active_livend() : 0;
+    g_livend_mode = (u32)m;
+    g_livend_max_frames = livend_target_frames(m);
+    __asm__ volatile("dmb sy" ::: "memory");
+    return g_livend_ready ? 1 : 0;
+}
+volatile u32 g_efc_unlock;
+static volatile u32 g_efc_ready;
+static int g_efc_prev = -1;
+
+/* Hook 1 (0x04C10B76: bl 0x04D60F7E): lens EFC capability query inside shutter_type_option_valid(3).
+ * Only reached after 0x04C10B6A confirms electronic lens mounted (*(u8*)0x06A47798 == 1),
+ * and Silent Mode / 4K Photo / Focus Bracketing checks still run unmodified. */
+static u32 efc_cap_hook(void)
+{
+    if (g_efc_unlock && g_heartbeat <= 150u) return 1u;
+    return ((u32 (*)(void))0x04D60F7Fu)();
+}
+
+/* Hook 2 (0x04C58776, 0x04C59702, 0x04C59A8C: bl 0x04C579E4): decide_efc_or_eshtr().
+ * 0x04C579E4 reads 5 caller stack arguments ([sp+0..0x10]), so this MUST be a zero-stack
+ * naked Thumb-2 trampoline using only caller-saved scratch register ip (r12).
+ * When g_efc_unlock != 0 and an electronic lens is mounted (*(u8*)0x06A47798 == 1),
+ * sets r3 = 1 (lens EFC support) so AUTO uses EFC for Tv <= 1/500s and ESHTR above. */
+static __attribute__((naked, noinline)) void efc_decide_tramp(void)
+{
+    __asm__ volatile(
+        "ldr  ip, =g_efc_unlock\\n\\t"
+        "ldr  ip, [ip]\\n\\t"
+        "cmp  ip, #0\\n\\t"
+        "beq  1f\\n\\t"
+        "ldr  ip, =0x06A47798\\n\\t"
+        "ldrb ip, [ip]\\n\\t"
+        "cmp  ip, #1\\n\\t"
+        "it   eq\\n\\t"
+        "moveq r3, #1\\n\\t"
+        "1:\\n\\t"
+        "ldr  ip, =0x04C579E5\\n\\t"
+        "bx   ip\\n\\t"
+        ".ltorg\\n\\t"
+    );
+}
+
+static int efc_table_valid(u32 addr)
+{
+    const volatile u16 *p = (const volatile u16 *)addr;
+    if (p[0] == 0xFFFFu) return 0;
+    for (int i = 1; i < 64; i++) {
+        if (p[i * 4] == 0xFFFFu) return 1;
+    }
+    return 0;
+}
+static void efc_refresh_menu(void)
+{
+    if (*(volatile u16 *)0x04D13E06u != 0xB510u) return;
+    if (!efc_table_valid(0x06A30980u) ||
+        !efc_table_valid(0x06A357C8u) ||
+        !efc_table_valid(0x06A31DD8u)) return;
+    ((void (*)(void))0x04D13E07u)();
+}
+
+#define EFC_CAP_SITE (G100D_PROG_BASE + 0x190B76u)
+#define EFC_DEC_A    (G100D_PROG_BASE + 0x1D8776u)
+#define EFC_DEC_B    (G100D_PROG_BASE + 0x1D9702u)
+#define EFC_DEC_C    (G100D_PROG_BASE + 0x1D9A8Cu)
+static void efc_detach(void)
+{
+    g_efc_unlock = 0u;
+    g_efc_ready = 0u;
+    g_efc_prev = -1;
+    unhook_bl_hook(EFC_CAP_SITE, 0xF150u, 0xFA02u, (u32)&efc_cap_hook);
+    unhook_bl_hook(EFC_DEC_A,    0xF7FFu, 0xF935u, (u32)&efc_decide_tramp);
+    unhook_bl_hook(EFC_DEC_B,    0xF7FEu, 0xF96Fu, (u32)&efc_decide_tramp);
+    unhook_bl_hook(EFC_DEC_C,    0xF7FDu, 0xFFAAu, (u32)&efc_decide_tramp);
+}
+static __attribute__((noinline)) void efc_attach(void)
+{
+    if (install_bl_hook(EFC_CAP_SITE, 0xF150u, 0xFA02u, (u32)&efc_cap_hook) &&
+        install_bl_hook(EFC_DEC_A,    0xF7FFu, 0xF935u, (u32)&efc_decide_tramp) &&
+        install_bl_hook(EFC_DEC_B,    0xF7FEu, 0xF96Fu, (u32)&efc_decide_tramp) &&
+        install_bl_hook(EFC_DEC_C,    0xF7FDu, 0xFFAAu, (u32)&efc_decide_tramp)) {
+        g_efc_ready = 1u;
+    } else {
+        efc_detach();
+    }
+}
+int g100d_efc_sync(void)
+{
+    int en = (g_efc_ready && g100d_active_efc()) ? 1 : 0;
+    g_efc_unlock = (u32)en;
+    __asm__ volatile("dmb sy" ::: "memory");
+    if (g_efc_ready && en != g_efc_prev) {
+        int first = (g_efc_prev < 0);
+        g_efc_prev = en;
+        if (en || !first) efc_refresh_menu();
+    }
+    return g_efc_ready ? 1 : 0;
+}
 static volatile u32 jpeg_ready;
 static volatile u32 jpeg_level;
 static volatile u32 g_hdf_active;
@@ -704,8 +855,12 @@ static __attribute__((noinline)) void jpeg_update(int recording)
     jpeg_level=(ok && n>=1 && n<=3) ? (u32)n : 0u;
     g_hdf_active=(ok && hl>=1 && hl<=3) ? (u32)hl : 0u;
     g_hal_active=(ok && al>=1 && al<=2) ? (u32)al : 0u;
+    if (!recording && g_efc_ready) g100d_efc_sync();
+    if (!recording && g_livend_ready) g100d_livend_sync();
 }''')
- edit('    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);', '''    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);
+ edit('    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);', '''    livend_detach();
+    efc_detach();
+    unhook_bl_hook(G100D_LUT_HOOK_RAM,    0xF7FFu, 0xFAD7u, (u32)&lut_apply_tramp);
     gd_worker = 0; gd_ui_send = 0;
     unhook_bl_hook(0x04C37C28u, 0xF7FFu, 0xFF2Fu, (u32)&gd_ui_msg_hook);
     g_ui_hook_ok = 0u;
@@ -729,6 +884,7 @@ static __attribute__((noinline)) void jpeg_update(int recording)
 {
     u32 now = g_ticks_ms;
     if (p_recording() || g_touch_down || g_hold_active || !get_lcd_fbs(0, 0, 0)) return 0;
+    if (g_livend_ready && *(volatile u32 *)(0x06A46A3Cu + 0x30u) != 0u) return 0;
     if (g_last_rec && (now - g_last_rec) < 2000u) return 0;
     if (g_last_shutter && (now - g_last_shutter) < 3000u) return 0;
     if (g_state.menu_open) {
@@ -806,6 +962,39 @@ static __attribute__((noinline)) void jpeg_update(int recording)
         g_replay_scans = 0u;
         return;
     }
+    /* LiveND auto-stop: once Live Composite finishes target ND frame count, send one clean S1+S2 shutter pulse. */
+    if (g_livend_ready && g_livend_max_frames) {
+        u32 lc_st   = *(volatile u32 *)(0x06A46A3Cu + 0x30u);
+        u32 lc_frm  = *(volatile u32 *)(0x06A46A3Cu + 0x28u);
+        u32 lc_done = *(volatile u32 *)(0x06A46A3Cu + 0x2Cu);
+        if (lc_st != 3u) {
+            g_livend_merged_frame = 0u;
+            g_livend_stop_sent = 0u;
+            g_livend_stop_scans = 0u;
+        } else {
+            u32 lim = g_livend_max_frames;
+            if (!g_livend_stop_sent && g_livend_merged_frame >= (lim + 1u) &&
+                ((lc_done & 0x0Eu) == 0x0Eu || lc_frm >= (lim + 2u))) {
+                g_livend_stop_sent = 1u;
+                g_livend_stop_scans = 6u;
+            }
+            if (g_livend_stop_scans) {
+                u32 sc = g_livend_stop_scans--;
+                if (sc >= 5u) {
+                    kbuf[1] |= GKEY_SHUTTER_HALF;
+                    if (sc == 6u) kbuf[2] |= GKEY_SHUTTER_HALF;
+                } else if (sc >= 2u) {
+                    kbuf[1] |= (GKEY_SHUTTER_HALF | GKEY_SHUTTER_FULL);
+                    if (sc == 4u) kbuf[2] |= GKEY_SHUTTER_FULL;
+                } else {
+                    kbuf[1] &= ~(GKEY_SHUTTER_HALF | GKEY_SHUTTER_FULL);
+                    kbuf[2] &= ~(GKEY_SHUTTER_HALF | GKEY_SHUTTER_FULL);
+                    kbuf[3] |= (GKEY_SHUTTER_HALF | GKEY_SHUTTER_FULL);
+                }
+                return;
+            }
+        }
+    }
 
     /* S9: short MENU on live view (APP==1) opens S9 menu; hold combo swallows key & replays on short release. */
     u32 trig = (cfg.open_combo == 0) ? GKEY_CENTER : (cfg.open_combo == 2 ? GKEY_FN1 : GKEY_DISP);
@@ -868,7 +1057,7 @@ static __attribute__((noinline)) void jpeg_update(int recording)
         }
     }
 
-    if (!p_recording()) jpeg_attach();''')
+    if (!p_recording()) { jpeg_attach(); efc_attach(); g100d_efc_sync(); livend_attach(); g100d_livend_sync(); }''')
  edit('(void)f; (void)a; (void)b; (void)c; (void)d; return -1;', 'return gd_enqueue(f,a,b,c,d);')
  edit('    g_init(g_band_buf);','''    /* Reject a mismatched or uninitialised font/menu runtime before installing hooks. */
     if(!gd_runtime_init()){

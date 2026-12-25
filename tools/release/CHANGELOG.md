@@ -3,6 +3,29 @@
 **English** · [简体中文](#zh-cn)
 
 
+## V0.913 Preview (2026-12-25)
+
+### G100D-exclusive photo tools
+- **3rd-party electronic lens EFC shutter unlock (`Tools → 3rd-party lens EFC`, hardware-verified)**:
+  - Unlocks Electronic Front Curtain (`EFC`) shutter for 3rd-party electronic M43 lenses that Panasonic's stock V1.5 firmware normally locks to electronic shutter (`ESHTR`) only.
+  - Hooks both the shutter-mode capability bitmask and the `AUTO` shutter selector (`EFC` ≤ 1/500 s, `ESHTR` above), refreshes the stock Shutter Type menu immediately on toggle, and reverts cleanly to stock restrictions when disabled.
+- **In-camera LiveND *(Beta)* (`Tools → LiveND (Live Composite)`, `livend_g100d.c`)**:
+  - **Principle**: hooks all three G100D Live View Composite 12-bit packed RAW merge workers (`0x04DE5090` / `0x04DE5222` / `0x04DE53CA`, 10 pixels / 16 B) and replaces stock lighten-only (`max`) blending with an unbiased Q16 running average (`acc + round((cur - acc) / N)`) using stochastic rounding. Brightness stays locked to single-frame exposure (simulating a physical ND filter) while moving water, clouds, or crowds average into smooth long-exposure motion directly inside the camera's native **12-bit RAW (RW2) + JPEG** pipeline (`+0.058 LSB` mean bias across 64 frames, exact black/white preservation in ARM Unicorn verification).
+  - **Modes & auto-stop**: `Off`, `Unlimited` (manual stop with shutter button), `ND4 (4f)`, `ND8 (8f)`, `ND16 (16f)`, `ND32 (32f)`, and `ND64 (64f)`. When a target ND frame count is selected, NOVA freezes further blending upon reaching the target and injects a 6-scan shutter pulse (with `g_livend_merged_frame` race guard) to stop and save automatically.
+  - **Beta usage & caveats**:
+    - Requires **M** mode + **Photo → Live View Composite** on a tripod (no handheld frame alignment); pick a single-frame shutter speed that exposes the scene normally, press **Start**, and press the shutter.
+    - Explicitly marked **Beta**: relies on G100D's Live View Composite exposure cadence and has been exhaustively verified in ARM Unicorn offline tests while broader real-world camera feedback is collected. Turn LiveND `Off` before shooting traditional lighten-only star-trail / fireworks Live View Composite.
+
+### 100% complete S9 Menu wiring (`beta` branch, 176 / 176 native items)
+- Wired all **48** remaining native G100D menu items (100% coverage alongside the existing 88 popups + 40 native pages; the 5 stock My Menu management rows `#157..#161` are superseded by S9's unified My Menu):
+  - **28 direct native app handovers**: `Live View Composite`, `Multiple Exposure`, `Stabilizer (Photo/Video)`, `Scene Switch`, `Filter Effect`, 5 stock confirmation screens (`Format`, `Pixel Refresh`, `No. Reset`, `Reset`, `Reset Network Settings` — handed straight to stock UI, never auto-confirmed), and all **17 Playback tools** (`Slide Show`, `Protect`, `Rating`, `Title Edit`, `RAW Processing`, `4K Photo Bulk Saving`, `Light Composition`, `Sequence Composition`, `Clear Retouch`, `Text Stamp`, `Resize`, `Cropping`, `Rotate`, `Video Divide`, `Time Lapse Video`, `Stop Motion Video`, `Delete All`).
+  - **20 stock Level-3 sub-list items** (`4K Live Cropping`, `Min. Shtr Speed`, `Self Timer`, `HDR`, `Snap Movie`, `AF Custom Setting(Video)`, `Mic Level Adj.`, `MF Assist`, `Constant Preview`, `Peaking`, `Histogram`, `Guide Line`, `Frame Marker`, `Zebra Pattern`, `Face Recog.`, `Profile Setup`, `Cust.Set Mem.`, `Demo Mode`, `Face Rec Edit`): opens Panasonic's native Level-3 sub-list (`APP=2` or Custom `APP=171` via `0x04D1C7CC` sub-group lookup, supporting nested `SET` sub-screens) and resumes S9 cleanly when exiting back to Level-2.
+  - **Smart exit handling**: starting Live View Composite / Multiple Exposure (`APP=1`) or exiting a Playback tool straight to Playback view (`APP=3`) closes S9 cleanly instead of covering live view; pressing Back (`APP=2` / `APP=171`) resumes S9 on the active item.
+
+### Dual release editions
+- **Standard (`dist/firmware-v0.913/G100DLDR.BIN`, 279,828 B)**: classic NOVA + 448-slot Chinese glyph cache (`45,568 B` free).
+- **S9 Menu Beta (`dist/firmware-v0.913/beta/G100DLDR.BIN`, 360,316 B)**: 100% wired S9 Chinese unified menu + 208-slot Chinese glyph cache (`2,208 B` free).
+
 ## V0.912 Preview (2026-12-23)
 
 ### G100D-exclusive optical diffusion & film halation (JPEG)
@@ -96,6 +119,29 @@
 
 <a id="zh-cn"></a>
 # 变更日志
+
+## V0.913 Preview（2026-12-25）
+
+### G100D 独家拍摄工具
+- **副厂镜头电子前帘快门解锁（`工具 → 副厂镜头电子前帘`，已实机验证通过）**：
+  - 解除松下原厂 V1.5 固件对带电子触点副厂 M43 镜头锁死“仅电子快门（`ESHTR`）”的限制，解锁 **电子前帘快门（`EFC`）**。
+  - 同时接管快门类型能力位与 `AUTO` 自动快门选择逻辑（≤ 1/500 s 自动走电子前帘，高于 1/500 s 自动切电子快门），开启/关闭即时刷新原厂「快门类型」菜单，关闭即完整还原原厂限制。
+- **机内 LiveND 减光滤镜 *（Beta 实验功能）*（`工具 → LiveND (实时合成)`，`livend_g100d.c`）**：
+  - **实现原理**：挂接 G100D 原厂「实时视图合成」底层全部 3 条 12-bit 打包 RAW（10 像素 / 16 字节）合成工作通道（`0x04DE5090` / `0x04DE5222` / `0x04DE53CA`），将原本的“只取更亮像素（`max`，星轨/光绘模式）”替换为 **Q16 无偏滑动平均 + 随机舍入（Stochastic Rounding）**（`acc + round((cur - acc) / N)`）。合成过程中整体亮度保持与单帧曝光一致（等效物理 ND 减光镜），同时将水流、云层、行人/车流实时平均成丝滑长曝光，最终由机身原生管线直接保存 **真 12-bit RAW（RW2）+ JPEG**（ARM Unicorn 64 帧实测平均偏差仅 `+0.058 LSB`，纯黑/纯白像素零漂移）。
+  - **档位与自动停拍**：支持 `关`、`不限`（手动再按快门停拍）及 `ND4 (4帧)`、`ND8 (8帧)`、`ND16 (16帧)`、`ND32 (32帧)`、`ND64 (64帧)` 六个预设等效档位；达到目标帧数后立即冻结画面累加，并注入 6 扫描周期的虚拟快门脉冲自动结束合成并保存（带 `g_livend_merged_frame` 帧竞态保护）。
+  - **Beta 说明与使用指南**：
+    - 使用方法：① 在 NOVA `工具 → LiveND (实时合成)` 选择 `不限` 或 `ND4`–`ND64`；② 拨盘切到 **M 档**、上架三脚架，打开原厂菜单或 S9 菜单的 **`照片 → 实时视图合成`**；③ 调好单帧正常曝光快门（如 1/2 秒–2 秒）→ 点 **开始** → 按快门开拍（可实时预览丝滑拉丝，到帧自动停拍或随时再按快门提前结束）。
+    - **Beta 提示**：本功能当前明确标注为 **Beta 实验功能**，依赖原厂「实时视图合成」拍摄节奏（仅支持 M 档与对应单帧快门档位，不支持手持机内对齐，强烈建议配三脚架）；已完成完整 ARM Unicorn 端到端精度与停拍逻辑验证，实机多场景手感仍在持续打磨。拍摄传统“变亮叠加”星轨/烟花时，请先将 LiveND 切回 `关`。
+
+### S9 菜单全部原厂项目 100% 完整打通（`beta` 分支，176 / 176 项）
+- 补齐此前 S9 菜单剩余的全部 **48 项**原厂菜单（与原有的 88 项直接弹窗 + 40 项原厂专页合计 176 / 176 项全通；原厂 5 项“我的菜单”管理条目 `#157..#161` 由 S9 统一“我的菜单”替代）：
+  - **28 项直连原厂功能页**：`实时视图合成`、`多重曝光`、`稳定器（照片/视频）`、`场景切换`、`滤镜效果`，5 项设置确认页（`格式化`、`像素更新`、`号码重设`、`重设`、`重置网络设置`——直接移交原厂确认页由用户自行操作，绝不代确认），以及**回放页全部 17 项工具**（`幻灯片放映`、`保护`、`等级`、`编辑标题`、`RAW 处理`、`4K 照片批量保存`、`光线组合`、`序列合成`、`清除修饰`、`文字印记`、`调整大小`、`剪裁`、`旋转`、`视频分割`、`定时视频`、`定格视频`、`删除所有图像`）。
+  - **20 项原厂三级子列表**（`4K 实时裁剪`、`最慢快门速度`、`自拍定时器（照片/视频）`、`HDR`、`视频快照`、`AF 自定义设置（视频）`、`录音电平设置`、`MF 辅助`、`始终显示预览`、`峰值`、`直方图`、`坐标线`、`相框标记`、`斑纹样式`、`个人识别`、`配置文件设置`、`自定义设置存储`、`演示模式`、`个人识别编辑`）：自动拉起松下原厂三级子菜单（`APP=2` 或通过 `0x04D1C7CC` 自动匹配分组的自定义 `APP=171`，完整支持内嵌 `SET` 子页），设完或按返回无缝回到 S9 菜单原条目。
+  - **智能返回判定**：在 `实时视图合成` / `多重曝光` 点“开始”直入取景（`APP=1`）或回放工具直退回放画面（`APP=3`）时，S9 菜单自动干净收起不挡画面；按返回退回原厂菜单（`APP=2` / `APP=171`）时无缝恢复 S9 菜单。
+
+### 双版本成品
+- **标准版（`dist/firmware-v0.913/G100DLDR.BIN`，279,828 B）**：经典 NOVA + 448 槽中文字库缓存（余 `45,568 B`）。
+- **S9 菜单 Beta 版（`dist/firmware-v0.913/beta/G100DLDR.BIN`，360,316 B）**：100% 全通 S9 中文统一菜单 + 208 槽中文字库缓存（余 `2,208 B`）。
 
 ## V0.912 Preview（2026-12-23）
 

@@ -83,7 +83,7 @@ static int value_ok(int i,u16 v){
  int tbl=i==182?0x06a375f8:i==163?0x06a33b20:i==12?0x06a30f88:i==145?0x06a34178:i==66?0x06a31aa0:i==43?0x06a31278:gd_child(0x6a30000+r->table,r->id);
  return tbl && gd_check(tbl,n)==1;
 }
-static int is_traced_page(int i){return (unsigned)i<160 && (native_ok[i>>3]&(1u<<(i&7))) && !(i==142&&lvf);}
+static int is_traced_page(int i){return (unsigned)i<192 && (native_ok[i>>3]&(1u<<(i&7))) && !(i==142&&lvf);}
 #ifdef __arm__
 #include "task.inc"
 #endif

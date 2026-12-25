@@ -113,12 +113,12 @@ values without percentage meaning are not rendered as numeric bars.
 Record the exact mode (Open Gate/aspect, rate, codec, resolution, bitrate), card model, duration, whether the camera was
 recording when changed, and whether the clip plays in camera and on PC. Restore stock video settings and retry a normal
 mode to isolate the option. Use a fast known-good card for high bitrate. After toggling Open Gate, switch through
-playback once or half-press the shutter to reinitialize the pipeline. The V0.912 video functions are hardware-accepted;
+playback once or half-press the shutter to reinitialize the pipeline. The V0.913 video functions are hardware-accepted;
 a reproducible failure with a known-good card is useful bug-report information.
 
 ## Synchro Scan frequency cannot be adjusted or no flicker change appears
 
-Confirm you are in a supported video exposure mode, recording is stopped and the Synchro Scan toggle is on. V0.912 only
+Confirm you are in a supported video exposure mode, recording is stopped and the Synchro Scan toggle is on. V0.913 only
 exposes the frequency item for edit/peek when enabled; toggling during recording is rejected. Try the measured light or
 screen frequency in 0.1 Hz steps and check whether the banding pattern moves or disappears; include the light type,
 frequency setting and a short clip in a report.
@@ -232,11 +232,11 @@ decrypted official firmware, or an unredacted full-card image. Installer accepta
 
 ## 视频模式失败、录制停止或输出出现伪影
 
-记录确切的模式（OpenGate/宽高比、帧率、编解码器、分辨率）、存储卡型号、持续时长、更改时相机是否正在录制，以及片段能否在相机和 PC 上播放。恢复原厂视频设置，并重试普通模式以隔离该选项。切换 OpenGate 后，先经过一次回放切换，或半按快门以重新初始化管线。V0.912 的启用视频功能已通过硬件验收；在使用已知良好存储卡时出现的可复现故障，是有用的缺陷报告信息。
+记录确切的模式（OpenGate/宽高比、帧率、编解码器、分辨率）、存储卡型号、持续时长、更改时相机是否正在录制，以及片段能否在相机和 PC 上播放。恢复原厂视频设置，并重试普通模式以隔离该选项。切换 OpenGate 后，先经过一次回放切换，或半按快门以重新初始化管线。V0.913 的启用视频功能已通过硬件验收；在使用已知良好存储卡时出现的可复现故障，是有用的缺陷报告信息。
 
 ## Synchro Scan 频率调整无效或看不到闪烁变化
 
-确认你处于受支持的视频曝光模式、录制已停止且 Synchro Scan 开关已开启。V0.912 仅在启用时开放 Frequency 项的编辑/预览；录制期间切换该开关会被驳回。以 0.1 Hz 的步进尝试光源或屏幕的实测频率，并检查条带图案是否移动或消失；报告中请包含光源类型、频率设置和一段短片。
+确认你处于受支持的视频曝光模式、录制已停止且 Synchro Scan 开关已开启。V0.913 仅在启用时开放 Frequency 项的编辑/预览；录制期间切换该开关会被驳回。以 0.1 Hz 的步进尝试光源或屏幕的实测频率，并检查条带图案是否移动或消失；报告中请包含光源类型、频率设置和一段短片。
 
 ## 报错「固件版本锚点为 `5101`（`0x0151`），预期 `5001`（`0x0150`）」
 

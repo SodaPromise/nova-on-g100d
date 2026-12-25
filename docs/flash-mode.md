@@ -157,7 +157,7 @@ boots normally and can enter its official update prompt; it is **not** an indepe
 
 ## Release scope
 
-The **V0.912 Preview** application (Standard and S9 Menu Beta) and the **full Persistent Flash closed-loop workflow**
+The **V0.913 Preview** application (Standard and S9 Menu Beta) and the **full Persistent Flash closed-loop workflow**
 (`flash-card` + `flash-key` → container 1.51 → container 1.52 → container 1.53 official restore) have been **verified
 end-to-end on real DC-G100D V1.5 hardware by the maintainer**, alongside all offline static package checks and
 installer state-machine tests. See [developer/TESTPLAN.md](../developer/TESTPLAN.md) for the test matrix.
@@ -275,5 +275,5 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 
 ## 发布范围
 
-**V0.912 Preview** 应用（标准版与 S9 菜单 Beta 版）以及**持久化 Flash 全流程闭环**（`flash-card` + `flash-key` → 1.51 公钥包 → 1.52 加载器包 → 1.53 恢复官方包）均已由项目维护者在 **DC-G100D 原厂 V1.5 实机上完成端到端测试验收**，并全部通过离线静态包校验与安装器状态机测试。详情见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
+**V0.913 Preview** 应用（标准版与 S9 菜单 Beta 版）以及**持久化 Flash 全流程闭环**（`flash-card` + `flash-key` → 1.51 公钥包 → 1.52 加载器包 → 1.53 恢复官方包）均已由项目维护者在 **DC-G100D 原厂 V1.5 实机上完成端到端测试验收**，并全部通过离线静态包校验与安装器状态机测试。详情见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 

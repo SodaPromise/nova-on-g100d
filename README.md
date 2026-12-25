@@ -17,7 +17,7 @@
 <p align="center">
   <img alt="Camera: DC-G100D / MC3231" src="https://img.shields.io/badge/camera-DC--G100D%20%2F%20MC3231-FEB518?style=flat-square">
   <img alt="Firmware V1.5" src="https://img.shields.io/badge/firmware-V1.5-555?style=flat-square">
-  <img alt="Status: V0.912 Preview" src="https://img.shields.io/badge/status-V0.912%20Preview-orange?style=flat-square">
+  <img alt="Status: V0.913 Preview" src="https://img.shields.io/badge/status-V0.913%20Preview-orange?style=flat-square">
   <img alt="Licence: MIT + Commons Clause (not for sale)" src="https://img.shields.io/badge/licence-MIT%20%2B%20Commons%20Clause-blue?style=flat-square">
 </p>
 
@@ -48,13 +48,13 @@ This repository offers **two ways to run it on a stock V1.5 body**. Choose one:
   back when the camera still boots into its updater.
 
 > [!IMPORTANT]
-> **V0.912 Preview builds on the hardware-verified V0.912 Preview baseline.** V0.912 Preview ships in two `G100DLDR.BIN`
-> editions: **Standard (`main` branch, classic NOVA menu only, 276,208 B)** and **S9 Menu Beta (`beta` branch, adding
-> the Lumix S9 style Chinese unified menu, 356,244 B)**. New in V0.912: **G100D-exclusive optical Highlight Diffusion
-> (Ricoh HDF / Black Mist 1/8–1/2 look) & CineStill 800T-style Film Halation** for still JPEGs, **fast `NOVA.CFG`
-> auto-save** (immediate on menu close + 1.2 s idle in-menu backup), and **contextual rear-dial up/down mapping** across
-> vertical lists and Live LUT. Verified with full ARM Cortex-A7 Unicorn end-to-end tests, Windows simulator regression,
-> and 17/17 installer tests. Read [Safety and limitations](#safety-and-limitations) and
+> **V0.913 Preview builds on the hardware-verified V0.912 Preview baseline.** V0.913 Preview ships in two `G100DLDR.BIN`
+> editions: **Standard (`main` branch, classic NOVA menu only, 279,828 B)** and **S9 Menu Beta (`beta` branch, adding
+> the Lumix S9 style Chinese unified menu, 360,316 B)**. New in V0.913: **3rd-party electronic lens EFC shutter unlock**
+> (hardware-verified on camera), **in-camera LiveND (Beta)** via 12-bit packed RAW averaging inside Live View Composite
+> (`Unlimited` / `ND4`–`ND64`), and **100% complete S9 Menu wiring** across all 176 native G100D items (88 popups + 68
+> native pages + 20 stock Level-3 sub-lists). Verified with full ARM Cortex-A7 Unicorn end-to-end tests, Windows
+> simulator regression, and 17/17 installer tests. Read [Safety and limitations](#safety-and-limitations) and
 > [first-time installation](docs/installation-first-time.md) before choosing a route.
 
 ## A look inside
@@ -113,10 +113,11 @@ the simulator. More screens and notes: [docs/features.md](docs/features.md).
 - **Original NOVA touch menu** ported to the G100D: Looks, Video, Overlays, Interface, Tools and About tabs, plus
   film shelf, Live LUT library, tone tuner and colour mixer sub-pages.
 - **Simplified Chinese and English** UI support. Both editions render Chinese directly through the G100D's own stock
-  Chinese font with an expanded O(1) hash-indexed LRU glyph cache in RAM (**448 slots / 60 KiB** in Standard; **240
-  slots / 33 KiB** in S9 Menu Beta) and pre-warm loading before display writes—no external font file is required.
-- **Optional S9 Menu Beta (`beta` branch)**: short-press `MENU` to open the Lumix S9-style Chinese unified menu (covering
-  40 native camera sub-screens plus NOVA tools), while holding the configured shortcut still opens classic NOVA.
+  Chinese font with an expanded O(1) hash-indexed LRU glyph cache in RAM (**448 slots / 60 KiB** in Standard; **208
+  slots / 28 KiB** in S9 Menu Beta) and pre-warm loading before display writes—no external font file is required.
+- **Optional S9 Menu Beta (`beta` branch)**: short-press `MENU` to open the Lumix S9-style Chinese unified menu covering
+  **100% of all 176 native G100D camera items** (88 direct popups + 68 native pages + 20 stock Level-3 sub-lists, plus
+  NOVA tools and S9 My Menu), while holding the configured shortcut still opens classic NOVA.
 - **Instant half-shutter exit**: half-pressing the shutter (`S1`) from any NOVA screen immediately exits NOVA and returns
   to live view for autofocus and shooting, matching stock camera behaviour.
 - **Interface controls**: language, four accent colours (Lumix yellow, Leica red, Teal, Mono), open-NOVA long press on
@@ -143,9 +144,67 @@ the simulator. More screens and notes: [docs/features.md](docs/features.md).
 - **Synchro Scan**: 0.1 Hz shutter-frequency control for M/S video, with tune/rollback and recording-state guards.
 - **Frequency** from 24.0 to 1000.0 Hz in 0.1 Hz steps, with contextual DISP preview while Synchro Scan is enabled.
 
+### G100D-exclusive photo tools (`Tools`)
+
+- **3rd-party lens EFC shutter unlock**: unlocks Electronic Front Curtain (`EFC`) shutter in both `AUTO` (EFC ≤ 1/500 s,
+  ESHTR above) and manual `EFC` mode for 3rd-party electronic M43 lenses that Panasonic's stock firmware normally locks
+  to electronic shutter (`ESHTR`) only. Refreshes the camera's Shutter Type menu immediately and reverts cleanly when
+  switched off (hardware-verified on camera).
+- **LiveND (Live Composite) *(Beta)***: in-camera computational Neutral Density filter (`Off`, `Unlimited`, `ND4 (4f)`,
+  `ND8 (8f)`, `ND16 (16f)`, `ND32 (32f)`, `ND64 (64f)`). Hooks G100D's native Live View Composite 12-bit packed RAW
+  merge workers to compute an unbiased running average instead of lighten-only (`max`), keeping overall exposure level
+  constant while smoothing water, clouds, or crowds into silky long-exposure motion in both 12-bit RAW (RW2) and JPEG.
+  *(Beta feature: requires **M** mode + **Photo → Live View Composite** on a tripod; see Changelog & [docs/features.md](docs/features.md)
+  for full instructions and Beta caveats.)*
+
 Every option, range and behaviour is documented in **[docs/features.md](docs/features.md)**.
 
 ## Changelog
+
+### V0.913 Preview (2026-12-25)
+
+- **3rd-party electronic lens EFC shutter unlock (`Tools → 3rd-party lens EFC`, hardware-verified)**:
+  - Unlocks G100D's Electronic Front Curtain (`EFC`) shutter for 3rd-party electronic M43 lenses that stock firmware
+    otherwise forces to `ESHTR` only (hooks the shutter-mode decision and capability bitmask in RAM, refreshes the stock
+    Shutter Type menu immediately, supports `AUTO` switching between EFC ≤ 1/500 s and ESHTR above, and cleanly restores
+    stock behaviour when turned off).
+- **In-camera LiveND *(Beta)* (`Tools → LiveND (Live Composite)`, `livend_g100d.c`)**:
+  - **How it works**: replaces G100D's stock Live View Composite "brighten-only" (`max`) pixel merge across all three
+    12-bit packed RAW worker pipelines (`0x04DE5090` / `0x04DE5222` / `0x04DE53CA`, 10 pixels / 16 B) with an unbiased
+    Q16 running-average blend (`acc + round((cur - acc) / N)`) using stochastic rounding, producing genuine 12-bit RAW
+    (RW2) + JPEG long-exposure ND averaging with zero brightness drift (`+0.058 LSB` mean bias across 64 frames in ARM
+    Unicorn verification).
+  - **Modes & auto-stop**: choose `Off`, `Unlimited` (manual stop with shutter button), or preset target ND stops
+    `ND4 (4f)` / `ND8 (8f)` / `ND16 (16f)` / `ND32 (32f)` / `ND64 (64f)`. When a target stop count is reached, NOVA
+    freezes further frame accumulation and automatically pulses a 6-scan shutter release to finish and save the composite
+    photo.
+  - **Beta usage & caveats**:
+    1. Enable `LiveND (Live Composite)` under *Tools* and pick `Unlimited` or `ND4`–`ND64`.
+    2. Set the mode dial to **M**, open **Photo → Live View Composite** (works in both stock menu and S9 Menu), pick a
+       single-frame shutter speed (e.g. 1/2 s – 2 s, tripod recommended), press **Start**, and press the shutter to
+       shoot.
+    3. **Beta notice**: LiveND is an experimental **Beta** feature built on top of G100D's Live View Composite timing
+       (M mode only, subject to Live View Composite's single-frame shutter range, tripod strongly recommended). Disable
+       LiveND when you want Panasonic's original lighten-only star-trail / fireworks Live View Composite.
+- **100% complete S9 Menu wiring (`beta` branch, 176 / 176 native G100D items)**:
+  - Wired all **48** remaining native camera items that were previously greyed out in S9 Menu:
+    - **28 direct native app handovers**: `Live View Composite`, `Multiple Exposure`, `Stabilizer (Photo/Video)`,
+      `Scene Switch`, `Filter Effect`, setup confirmation screens (`Format`, `Pixel Refresh`, `No. Reset`, `Reset`,
+      `Reset Network Settings` — handed directly to stock confirmation UI, never auto-confirmed), and all **17 Playback
+      tools** (`Slide Show`, `Protect`, `Rating`, `Title Edit`, `RAW Processing`, `4K Photo Bulk Saving`, `Light
+      Composition`, `Sequence Composition`, `Clear Retouch`, `Text Stamp`, `Resize`, `Cropping`, `Rotate`,
+      `Video Divide`, `Time Lapse Video`, `Stop Motion Video`, `Delete All`).
+    - **20 stock Level-3 sub-list items** (Photo/Video/Custom/Setup/Playback: `4K Live Cropping`, `Min. Shtr Speed`,
+      `Self Timer`, `HDR`, `Snap Movie`, `AF Custom Setting(Video)`, `Mic Level Adj.`, `MF Assist`, `Constant Preview`,
+      `Peaking`, `Histogram`, `Guide Line`, `Frame Marker`, `Zebra Pattern`, `Face Recog.`, `Profile Setup`,
+      `Cust.Set Mem.`, `Demo Mode`, `Face Rec Edit`): opens Panasonic's exact stock Level-3 sub-list (`APP=2` or Custom
+      `APP=171` with automatic sub-group selection and `SET` sub-screen support) and returns seamlessly to S9 Menu when
+      finished.
+  - **Smart exit handling**: pressing **Start** in `Live View Composite` / `Multiple Exposure` (or half-shutter / exiting
+    a Playback tool straight to Playback view) closes S9 Menu cleanly instead of covering live view; pressing **Back**
+    resumes S9 Menu on the exact item.
+- **Edition sizes**: **Standard** `279,828 B` (`45,568 B` free after 448-slot glyph cache); **S9 Menu Beta** `360,316 B`
+  (`2,208 B` free after 208-slot glyph cache).
 
 ### V0.912 Preview (2026-12-23)
 
@@ -337,7 +396,7 @@ The preview assets are in this repository; no separate installer app is required
 
 | Path | What it is |
 |---|---|
-| [`dist/firmware-v0.912/`](dist/firmware-v0.912) | Prebuilt V0.912 Preview **Standard** `G100DLDR.BIN` (276,208 B), **S9 Menu Beta** `beta/G100DLDR.BIN` (356,244 B), and optional `NOVALUTS.BIN` (721,120 B). Verify with [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). |
+| [`dist/firmware-v0.913/`](dist/firmware-v0.913) | Prebuilt V0.913 Preview **Standard** `G100DLDR.BIN` (279,828 B), **S9 Menu Beta** `beta/G100DLDR.BIN` (360,316 B), and optional `NOVALUTS.BIN` (721,120 B). Verify with [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt). |
 | [`installer/`](installer/) | Windows entry `g100d_installer.py`, USB transport, pinned RAM image, staged Flash containers and offline tests |
 | [`developer/`](developer/) | Camera source, PC simulator, build notes, installer architecture and validation plan |
 | [`docs/`](docs/) | User guide, route details, screenshots and troubleshooting |
@@ -381,11 +440,12 @@ Please read this — it is short.
 - **Do not judge a suspended application by Flash health.** If the card application hangs while stock boot is healthy,
   remove power and the NOVA card, then power up. An installed Flash loader or damaged stock early boot is a different
   failure class.
-- **V0.912 Preview application is hardware-tested.** The maintainer confirmed the V0.912 UI, smooth rendering and
-  expanded glyph cache, film/LUT/tone tools, native V-Log L auto-bypass, direct live preview, JPEG grain, half-shutter
-  exit, warm-restart recovery, photo and playback behaviour, and active video controls (recording-time limit removal,
-  OpenGate with 4K Photo guard, and Synchro Scan), plus S9 Menu Beta on the DC-G100D. Unstable high-bitrate options
-  remain temporarily removed in this release.
+- **V0.913 Preview application status.** The V0.912 core (smooth UI, expanded glyph cache, film/LUT/tone tools, native
+  V-Log L auto-bypass, direct live preview, JPEG grain, HDF/Halation, half-shutter exit, warm-restart recovery, active
+  video controls, and **3rd-party lens EFC shutter unlock**) is hardware-tested on real DC-G100D V1.5. **LiveND (Live
+  Composite)** and the newly wired **48 S9 Menu items** are verified by full ARM Cortex-A7 Unicorn end-to-end tests and
+  marked **Beta** pending broad real-world field feedback. Unstable high-bitrate options remain temporarily removed in
+  this release.
 - **Loader internals.** The current 92-byte Stage-1 reloads on each SD mount; the application's task-alive check keeps
   it from creating a duplicate task. See [developer docs](developer/docs/STARTUP.md) for the implementation detail.
 
@@ -403,8 +463,8 @@ you accept the R3 risk.
 <summary><b>Will NOVA change my photos when a feature is off?</b></summary>
 
 The stock camera path is used when the menu is closed and no NOVA effect is active. NOVA runs alongside the stock
-firmware; video controls change capture parameters only when selected. The V0.912 Preview features listed on this page
-have been tested on the camera.
+firmware; video controls change capture parameters only when selected. The V0.913 Preview core features listed on this
+page have been tested on the camera (with LiveND clearly marked Beta).
 </details>
 
 <details>
@@ -475,7 +535,7 @@ developer/         camera source, PC simulator, build notes, installer internals
   docs/            startup, imaging, battery and JPEG-grain notes
   DEVELOPERS.md    build, architecture, memory, tests and data-file reference
   INSTALLER.md     RAM/Flash installer design, USB transport, safety invariants, package handling
-  TESTPLAN.md      hardware-confirmed V0.912 scope, offline evidence and installer acceptance checklist
+  TESTPLAN.md      hardware-confirmed V0.913 scope, offline evidence and installer acceptance checklist
 installer/         Python engine, pinned RAM image, signed Flash assets, offline tests
 tools/release/     changelog and maintainer release checklist
 dist/              prebuilt core application and optional resource pack
@@ -537,7 +597,7 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 <p align="center">
   <img alt="机型：DC-G100D / MC3231" src="https://img.shields.io/badge/camera-DC--G100D%20%2F%20MC3231-FEB518?style=flat-square">
   <img alt="固件 V1.5" src="https://img.shields.io/badge/firmware-V1.5-555?style=flat-square">
-  <img alt="状态：V0.912 Preview" src="https://img.shields.io/badge/status-V0.912%20Preview-orange?style=flat-square">
+  <img alt="状态：V0.913 Preview" src="https://img.shields.io/badge/status-V0.913%20Preview-orange?style=flat-square">
   <img alt="许可：MIT + Commons Clause（不可售卖）" src="https://img.shields.io/badge/licence-MIT%20%2B%20Commons%20Clause-blue?style=flat-square">
 </p>
 
@@ -562,7 +622,7 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 - **持久 Flash 模式（进阶）**：由相机自己的升级器写入两个项目签名包，在 Flash 中留下项目公钥和 92 B 的 SD 加载器。此后每次开机从卡上载入 NOVA，更换或取出电池仍保留。恢复包可由相机升级器写回官方组件内容。
 
 > [!IMPORTANT]
-> **V0.912 Preview 已由项目维护者在实机上测试验收。** V0.912 Preview 提供两个大幅瘦身后的 `G100DLDR.BIN` 版本：**标准版（`main` 分支，仅经典 NOVA 菜单，276,208 B）** 与 **S9 菜单 Beta 版（`beta` 分支，新增 Lumix S9 风格中文统一菜单，356,244 B）**。应用界面、流畅渲染与扩容 LRU 中文字库缓存、原生 V-Log L 自动防双重叠加、胶片/LUT 直接实时预览、JPEG 颗粒、当前启用的视频功能（含 4K 照片与 OpenGate 互斥保护、录像状态检测）、S9 关机热重启修复以及 S9 Beta 核心流程均已在 DC-G100D 实机验证，并通过离线 ARM 构建检查、Windows 模拟器回归和安装器状态机测试。操作前请阅读[安全与限制](#安全与限制)和[首次安装](docs/installation-first-time.md)。
+> **V0.913 Preview 在已实机验收的 V0.912 基线上继续升级。** V0.913 Preview 提供两个 `G100DLDR.BIN` 版本：**标准版（`main` 分支，仅经典 NOVA 菜单，279,828 B）** 与 **S9 菜单 Beta 版（`beta` 分支，配备 Lumix S9 风格中文统一菜单，360,316 B）**。本次新增：**副厂电子镜头电子前帘快门解锁（已实机验证通过）**、**机内 LiveND 减光滤镜（Beta 功能，基于实时视图合成 12-bit RAW 无偏平均，支持不限 / ND4–ND64）**，以及 **S9 菜单全部 176 项原厂功能 100% 完整打通**（88 项直接弹窗 + 68 项原厂专页 + 20 项原厂三级子列表）。全部改动已通过 ARM Cortex-A7 Unicorn 端到端测试、Windows 模拟器回归与 17/17 安装器测试。操作前请阅读[安全与限制](#安全与限制)和[首次安装](docs/installation-first-time.md)。
 
 ## 界面一览
 
@@ -603,8 +663,8 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 ### 相机界面
 
 - **原版 NOVA 触控菜单**移植到 G100D：Looks、Video、Overlays、Interface、Tools、About 六个主标签，以及胶片架、Live LUT 库、影调曲线、彩色混合器等子页。
-- **简体中文与英文**：界面支持中英文切换；两版均直接调用 G100D 原厂中文字库，配合扩容后的 O(1) 哈希 LRU 内存字形缓存（标准版 **448 槽 / 60 KiB**，S9 Beta 版 **240 槽 / 33 KiB**）与写显存前缺字预热，无需任何外部字体文件。
-- **可选 S9 菜单 Beta 版（`beta` 分支）**：短按 `MENU` 呼出 Lumix S9 风格中文统一菜单（整合 40 项原厂二级设置与 NOVA 工具），长按自定义快捷键仍呼出经典 NOVA。
+- **简体中文与英文**：界面支持中英文切换；两版均直接调用 G100D 原厂中文字库，配合扩容后的 O(1) 哈希 LRU 内存字形缓存（标准版 **448 槽 / 60 KiB**，S9 Beta 版 **208 槽 / 28 KiB**）与写显存前缺字预热，无需任何外部字体文件。
+- **可选 S9 菜单 Beta 版（`beta` 分支）**：短按 `MENU` 呼出 Lumix S9 风格中文统一菜单，现已 **100% 打通全部 176 项 G100D 原厂菜单**（88 项直接弹窗改值 + 68 项原厂专页 + 20 项原厂三级子列表，另加 NOVA 标签页与 S9 我的菜单），长按自定义快捷键仍呼出经典 NOVA。
 - **任意界面半按快门即时退出**：在任意 NOVA 页面下只要半按快门（`S1`），就会立即退出 NOVA 回到取景对焦，操作逻辑与原厂固件保持一致。
 - **界面设置**：即时切换语言；四种强调色（Lumix yellow、Leica red、Teal、Mono）；长按 MENU / DISP. / Fn1 呼出 NOVA；实时取景状态条；启动提示；触控开关。
 - **触屏与按键统一逻辑**：点按条目、拖动滚动、从左边缘滑回；按键连发与 16 槽按键/触控队列提升响应。胶片架内 PLAY 打开胶片详情，首页 PLAY 关闭 NOVA 回到原厂取景。
@@ -621,9 +681,34 @@ See the full [third-party notices](THIRD_PARTY_NOTICES.md). The upstream licence
 - **Synchro Scan 同步扫描**：视频 M/S 模式的快门频率转曝光行时序控制，0.1 Hz 步进，支持录制状态限制与调节失败回滚。
 - **Frequency 频率**：24.0–1000.0 Hz，0.1 Hz 步进，用于消除 LED 屏幕/灯光频闪；启用同步扫描时可实时透视。
 
+### G100D 独家拍摄工具（`工具 / Tools`）
+
+- **副厂镜头电子前帘解锁（`副厂镜头电子前帘`）**：解除松下原厂固件对副厂电子触点 M43 镜头锁死“仅电子快门（`ESHTR`）”的限制，解锁 **电子前帘快门（`EFC`）** 与 `AUTO` 自动切换（≤ 1/500 s 用电子前帘、更快自动切电子快门）；开关立即刷新原厂快门类型菜单，关闭即完整还原原厂行为（已实机验证通过）。
+- **LiveND 机内模拟减光镜 *（Beta 实验功能）***：位于 `工具 → LiveND (实时合成)`，提供 `关 / 不限 / ND4 (4帧) / ND8 (8帧) / ND16 (16帧) / ND32 (32帧) / ND64 (64帧)`。通过劫持原厂「实时视图合成」的 12-bit 打包 RAW 合成引擎，把原本的“取最亮（星轨/烟花）”替换为**无偏实时平均混合**，在保持画面正常曝光不过曝的前提下，实时把水流、云层、行人融合成丝滑长曝光，并直接保存原厂 12-bit RAW（RW2）+ JPEG。*（注：此功能为 **Beta** 版本，需在 M 档下配合三脚架与原厂「照片 → 实时视图合成」使用，详见下方更新日志与 [docs/features.md](docs/features.md)。）*
+
 以上功能及范围详见 [docs/features.md](docs/features.md)。
 
 ## 更新日志
+
+### V0.913 Preview（2026-12-25）
+
+- **G100D 独家：副厂镜头电子前帘快门解锁（`工具 → 副厂镜头电子前帘`，已实机验证）**：
+  - 解除松下对带电子触点副厂 M43 镜头禁用电子前帘快门（`EFC`）、锁死电子快门（`ESHTR`）的原厂限制；
+  - 开关即时刷新原厂「快门类型」菜单选项，支持手动 `EFC` 及 `AUTO` 下 ≤ 1/500 s 自动启用电子前帘、高于 1/500 s 自动切电子快门，关闭开关即可无痕恢复原厂限制。
+- **G100D 独家：LiveND 机内减光滤镜 *（Beta 功能）*（`工具 → LiveND (实时合成)`，`livend_g100d.c`）**：
+  - **实现原理**：挂接 G100D 原厂「实时视图合成」底层全部 3 条 12-bit 打包 RAW（10 像素 / 16 字节）合成工作函数（`0x04DE5090` / `0x04DE5222` / `0x04DE53CA`），将原本的“只取更亮像素（`max`，用于星轨/光绘）”改为 **Q16 无偏滑动平均 + 随机舍入（Stochastic Rounding）**（`acc + round((cur - acc) / N)`）。每叠一帧画面亮度始终维持正常曝光（模拟物理 ND 镜减光拉长快门），而流水、流云、车流/人流会被实时平滑拉丝，最终由机身原生管线直接输出 **真 12-bit RAW（RW2）+ JPEG**（ARM Unicorn 64 帧实测平均偏差仅 `+0.058 LSB`，纯黑/纯白零漂移）。
+  - **档位与自动停拍**：提供 `关`、`不限`（手动再按快门结束）以及 `ND4 (4帧)`、`ND8 (8帧)`、`ND16 (16帧)`、`ND32 (32帧)`、`ND64 (64帧)` 等效减光档位。开启定时档位后，达到目标帧数即自动冻结累加并触发 6 次扫描周期的虚拟快门脉冲自动结束合成、保存成片（具备帧计数竞态锁保护）。
+  - **使用方法**：
+    1. 在 NOVA `工具 → LiveND (实时合成)` 中选择 `不限` 或 `ND4`–`ND64`；
+    2. 将模式拨盘转至 **M 档**，架好三脚架，进入原厂菜单或 S9 菜单的 **`照片 → 实时视图合成`**；
+    3. 设定单帧快门速度（如 1/2 秒–2 秒，控制单帧曝光正常）→ 点 **开始** → 按快门开始合成，屏幕可实时看到丝滑拉丝效果，到帧自动停拍（或随时再按快门提前结束）。
+  - **Beta 说明与注意事项**：LiveND 当前为 **Beta 实验性功能**，依托原厂「实时视图合成」机制运行——仅限 **M 档**，单帧快门速度受原厂实时视图合成档位限制，且**强烈建议使用三脚架**（不支持手持机内对齐防抖）；想拍原厂“变亮叠加”星轨/烟花时，请先在工具页将 LiveND 设为 `关`。
+- **S9 菜单全部原厂项目 100% 完整打通（`beta` 分支，176 / 176 项全部可用）**：
+  - 补齐此前 S9 菜单中未接通的全部 **48 项**原厂菜单：
+    - **28 项直连原厂功能页**：`实时视图合成`、`多重曝光`、`稳定器（照片/视频）`、`场景切换`、`滤镜效果`，5 项设置确认页（`格式化`、`像素更新`、`号码重设`、`重设`、`重置网络设置`——均直接交由原厂确认页由用户自行操作，绝不代确认），以及**回放页全部 17 项工具**（`幻灯片放映`、`保护`、`等级`、`编辑标题`、`RAW 处理`、`4K 照片批量保存`、`光线组合`、`序列合成`、`清除修饰`、`文字印记`、`调整大小`、`剪裁`、`旋转`、`视频分割`、`定时视频`、`定格视频`、`删除所有图像`）；
+    - **20 项原厂三级子列表**（`4K 实时裁剪`、`最慢快门速度`、`自拍定时器（照片/视频）`、`HDR`、`视频快照`、`AF 自定义设置（视频）`、`录音电平设置`、`MF 辅助`、`始终显示预览`、`峰值`、`直方图`、`坐标线`、`相框标记`、`斑纹样式`、`个人识别`、`配置文件设置`、`自定义设置存储`、`演示模式`、`个人识别编辑`）：点击自动拉起松下原厂对应三级子菜单（自动匹配自定义分组与 `SET` 二级设置页），操作完或按返回无缝退回 S9 菜单原条目；
+  - **智能返回判定**：在 `实时视图合成` / `多重曝光` 中点 **“开始”** 或半按快门直达实时取景（以及回放工具直退回放画面）时，S9 菜单会自动干净收起不遮挡取景；按 **返回键** 取消时则无缝恢复 S9 菜单。
+- **双版本体积**：**标准版** `279,828 B`（448 槽字库缓存后余 `45,568 B`）；**S9 菜单 Beta 版** `360,316 B`（208 槽字库缓存后余 `2,208 B`）。
 
 ### V0.912 Preview（2026-12-23）
 
@@ -752,7 +837,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 
 | 路径 | 内容 |
 |---|---|
-| [`dist/firmware-v0.912/`](dist/firmware-v0.912) | 预编译 V0.912 Preview **标准版** `G100DLDR.BIN`（276,208 B）、**S9 菜单 Beta 版** `beta/G100DLDR.BIN`（356,244 B）与可选 `NOVALUTS.BIN`（721,120 B）；用 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) 核对 |
+| [`dist/firmware-v0.913/`](dist/firmware-v0.913) | 预编译 V0.913 Preview **标准版** `G100DLDR.BIN`（279,828 B）、**S9 菜单 Beta 版** `beta/G100DLDR.BIN`（360,316 B）与可选 `NOVALUTS.BIN`（721,120 B）；用 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) 核对 |
 | [`installer/`](installer/) | Windows 入口 `g100d_installer.py`、USB 传输、固定 RAM 镜像、Flash 签名包与离线测试 |
 | [`developer/`](developer/) | 相机源码、PC 模拟器、构建与架构说明、安装器内部文档、测试计划 |
 | [`docs/`](docs/) | 用户指南、两条路线、截图、排错 |
@@ -775,7 +860,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 - **RAM 模式不改 Flash。** 预期最坏情况是本次会话挂起或黑屏；断开全部供电（拔出电池）回原厂 RAM。钩子写到一半也由拔出电池清除。操作时避免打断卡写入并备份卡数据。
 - **Flash 模式是唯一不可逆风险点。** 安装写两次、恢复写一次。掉电、接点不良或早期启动失败可能让机身无法启动，未验证独立救砖方法。使用满电、可靠直连并保持全程不中断；恢复包不是独立救砖服务。
 - **区分卡上应用挂起与机身启动失败。** 应用卡死而原厂启动链健康时，断开供电并移除 NOVA 卡再上电；已写 Flash 加载器或原厂早期路径故障是另一类问题，换卡无法撤销。
-- **V0.912 Preview 应用已经实机验收。** 维护者确认 V0.912 的流畅渲染界面与扩容字库缓存、胶片/LUT/影调工具、原厂 V-Log L 自动防双重叠加、直接实时预览、半按快门退出、S9 关机热重启、照片与回放、JPEG 颗粒，以及录像时长限制解除、OpenGate（含 4K 照片互斥保护）、Synchro Scan 和 S9 菜单 Beta 核心流程均已在 DC-G100D 上实机验证。不稳定的高码率实验项仍在本版本临时隐藏。
+- **V0.913 Preview 验证状态。** V0.912 核心功能（流畅渲染界面与扩容字库缓存、胶片/LUT/影调工具、原厂 V-Log L 自动防双重叠加、直接实时预览、HDF 高光扩散/红晕、半按快门退出、S9 关机热重启、JPEG 颗粒、视频功能）以及本版新增的 **副厂镜头电子前帘快门解锁** 均已在 DC-G100D V1.5 实机验收通过；**LiveND（实时合成）** 与 S9 菜单新补齐的 **48 项原厂入口** 已通过全量 ARM Cortex-A7 Unicorn 端到端验证，作为 **Beta** 功能随本版发布。不稳定的高码率实验项仍在本版本临时隐藏。
 - **加载器内部说明。** 当前 92 B Stage-1 每次 SD 挂载都会重新读入应用，应用通过任务存活检查避免重复创建任务；这是实现细节，详见[开发文档](developer/docs/STARTUP.md)。
 
 ## 常见问题
@@ -789,7 +874,7 @@ python -B installer/g100d_installer.py flash-card --step loader --sd E:\
 <details>
 <summary><b>关闭功能后会影响我的照片吗？</b></summary>
 
-菜单关闭且未启用 NOVA 效果时使用原厂路径。NOVA 与原厂固件并行运行；视频选项只在主动选择时改变采集参数。本页列出的 V0.912 Preview 功能已经过相机测试。
+菜单关闭且未启用 NOVA 效果时使用原厂路径。NOVA 与原厂固件并行运行；视频选项只在主动选择时改变采集参数。本页列出的 V0.913 Preview 核心功能已经过相机测试（LiveND 明确标注为 Beta 功能）。
 </details>
 
 <details>

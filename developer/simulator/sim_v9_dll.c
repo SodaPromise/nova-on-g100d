@@ -183,6 +183,8 @@ int g100d_tune_sscan(u32 hz) {
 int  g100d_set_sscan(int on, u32 hz_x100) { sim_scan_hz = on ? hz_x100 : 0; return 1; }
 int  g100d_set_opengate(int mode) { if (sim_og_error) return 0; sim_og = mode; return 1; }
 int  g100d_set_alli(int on) { (void)on; return 1; }
+int  g100d_efc_sync(void) { return 1; }
+int  g100d_livend_sync(void) { return 1; }
 
 /* ---- Exported DLL API ---- */
 __declspec(dllexport) int v9_init(const char *lut_pack) {

@@ -11,8 +11,8 @@
 #define RLE_SLOTS 448
 #define RLE_ARENA 61440
 #elif SLOTS >= 16
-#define RLE_SLOTS 240
-#define RLE_ARENA 33792
+#define RLE_SLOTS 208
+#define RLE_ARENA 28672
 #else
 #define RLE_SLOTS 48
 #define RLE_ARENA 7800
