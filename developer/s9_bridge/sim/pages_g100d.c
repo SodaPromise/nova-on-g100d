@@ -19,17 +19,22 @@ extern int  g100d_set_opengate(int mode);
 extern int  g100d_set_alli(int on);
 extern int  g100d_is_4kphoto(void);
 extern int  g100d_rec_fmt_is_mp4(void);
+extern int  g100d_efc_sync(void);
+extern int  g100d_livend_sync(void);
+extern int  efc_unlock, livend_mode;
 
 static void look_changed(item *it) { (void)it; feat_apply_look(); }
 void pages_lang_names(void);
 static void theme_changed(item *it);
 static int og_applied;
 /* menu.c changes a binding before its callback. Commit only accepted edits. */
-static int edit_fhd, edit_4k, edit_scan, edit_hz;
+static int edit_fhd, edit_4k, edit_scan, edit_hz, efc_applied, livend_applied;
 static void sync_video_controls(void)
 {
     edit_fhd = cfg.vq; edit_4k = cfg.br4k;
     edit_scan = cfg.sscan; edit_hz = cfg.sscan_hz;
+    efc_applied = efc_unlock;
+    livend_applied = livend_mode;
 }
 extern int g100d_tune_sscan(u32 hz_x100);
 void g100d_restore_video(void)
@@ -72,6 +77,8 @@ static void act_reset(item *it)
         menu_toast(tr("Video settings could not be applied"), 1600); return;
     }
     feat_reset_all();
+    g100d_efc_sync();
+    g100d_livend_sync();
     sync_video_controls();
     theme_changed(0);
     menu_toast(tr("NOVA settings reset"), 1600);
@@ -490,7 +497,36 @@ static item it_disp[] = {
  {"Touch control", IT_TOGGLE, 0, IC_TOUCH_APP, &menu_touch_on, 0,0, 0,0,0,0, 0, 0, "On by default: tap any row, drag to scroll, swipe from the left edge to go back", 0},
 };
 
+static void efc_changed(item *it)
+{
+    (void)it;
+    if (p_recording()) { efc_unlock = efc_applied; menu_toast(tr("Stop recording first"), 1600); return; }
+    if (!g100d_efc_sync() && efc_unlock) {
+        efc_unlock = efc_applied;
+        menu_toast(tr("3rd-party lens EFC hook mismatch"), 1800);
+        return;
+    }
+    efc_applied = efc_unlock;
+    menu_toast(efc_unlock ? tr("3rd-party lens EFC enabled") : tr("3rd-party lens EFC off"), 1600);
+}
+static const char *const LIVEND_MODES[] = {
+    "Off", "Unlimited", "ND4 (4f)", "ND8 (8f)", "ND16 (16f)", "ND32 (32f)", "ND64 (64f)"
+};
+static void livend_changed(item *it)
+{
+    (void)it;
+    if (p_recording()) { livend_mode = livend_applied; menu_toast(tr("Stop recording first"), 1600); return; }
+    if (!g100d_livend_sync() && livend_mode) {
+        livend_mode = livend_applied;
+        menu_toast(tr("LiveND hook mismatch"), 1800);
+        return;
+    }
+    livend_applied = livend_mode;
+    menu_toast(tr(LIVEND_MODES[livend_mode]), 1600);
+}
 static item it_tools[] = {
+ {"3rd-party lens EFC", IT_TOGGLE, FL_NEW, IC_SHUTTER_SPEED, &efc_unlock, 0,0, 0,0,0,0, efc_changed, 0, "Unlock EFC shutter for 3rd-party electronic lenses (EFC <= 1/500s in AUTO, ESHTR above; reverts when off)", 0},
+ {"LiveND (Live Composite)", IT_CHOICE, FL_NEW, IC_EXPOSURE, &livend_mode, LIVEND_MODES, N(LIVEND_MODES), 0,0,0,0, livend_changed, 0, "12-bit RAW averaging inside Live View Composite (M mode, tripod; auto-stops at target ND or press shutter)", 0},
  {"NOVA settings", IT_INFO, FL_LIVE, IC_SAVE, 0, 0,0, 0,0,0,0, 0, 0, "Saved automatically to NOVA.CFG on the card and read at start-up", inf_cfg},
  {"Reset NOVA settings", IT_ACTION, FL_DANGER, IC_RESTART_ALT, 0, 0,0, 0,0,0,0, act_reset, 0, "Save defaults to the card after closing NOVA", 0},
 };

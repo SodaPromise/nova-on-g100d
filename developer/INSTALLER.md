@@ -43,7 +43,7 @@ open USB. Windows needs a one-time WinUSB binding for `04DA:2370` (Zadig); norma
 | `installer/flash_manifest.json` | Allow-list of package hashes, sizes, container versions, app assets and target filenames |
 | `installer/flash_assets/{key,loader,restore}/G100DV15.bin` | Three signed containers (LFS or Release attachments) |
 | `installer/tests/test_installer.py` | Hardware-free state-machine and bundled-asset tests |
-| `dist/firmware-v0.912/` | Verified core app and optional resource pack copied by card-preparation commands |
+| `dist/firmware-v0.913/` | Verified core app and optional resource pack copied by card-preparation commands |
 | `tools/release/` | Changelog and release checklist; no private signing tool is shipped |
 
 The dev-only source of signed packages, official firmware, decryption material and old research scripts are not in the
@@ -95,7 +95,7 @@ Stage-1 SHA-256:
 
 This is the **92-byte** version used by the current public RAM tool and the `loader` container. The earlier 96-byte
 variant with a pre-read `entry_ret` guard, and docs describing it, are obsolete. The current design reloads on every
-mount and delegates duplicate-task prevention to `g100d_main`'s ThreadX TCB check. The V0.912 application has passed
+mount and delegates duplicate-task prevention to `g100d_main`'s ThreadX TCB check. The V0.913 application has passed
 camera testing with this loading design. Offline models also exercise the mount/remount branches; see
 [docs/STARTUP.md](docs/STARTUP.md) for a plain explanation.
 
@@ -200,7 +200,7 @@ writes/idempotence/version-or-unknown-key refusal with 36-command bound, manifes
 key/loader/restore/RAM cards, DCIM card guard, temp-file cleanup, stale marker and restore conflict refusals.
 `FakeMemory` is a 3-block byte array emulator of the service calls; it is not a camera driver test.
 
-The V0.912 application has been hardware-tested by the maintainer. The new unified host installer and packaged Flash
+The V0.913 application has been hardware-tested by the maintainer. The new unified host installer and packaged Flash
 update sequence still need hardware acceptance as this exact release package. Offline tests model service timing and
 Flash outcomes; [TESTPLAN.md](TESTPLAN.md) tracks those remaining physical checks. No real camera or Flash operation was
 performed while producing this candidate package.
@@ -256,7 +256,7 @@ libusb-package==1.0.30.1
 | `installer/flash_manifest.json` | 包哈希、大小、容器版本、应用资源及目标文件名的允许列表 |
 | `installer/flash_assets/{key,loader,restore}/G100DV15.bin` | 三个已签名容器（保存在 LFS 或 Release 附件中） |
 | `installer/tests/test_installer.py` | 无硬件的状态机测试与内置资产测试 |
-| `dist/firmware-v0.912/` | 经校验的核心应用和可选资源包，由制卡命令复制 |
+| `dist/firmware-v0.913/` | 经校验的核心应用和可选资源包，由制卡命令复制 |
 | `tools/release/` | 变更日志和发布检查清单；不随附私有签名工具 |
 
 已签名包的仅开发用源码、官方固件、解密材料及旧研究脚本均不在公开代码树中。三个已签名容器是主机安装器的输入，并非在用户机器上生成。
@@ -303,7 +303,7 @@ Stage-1 SHA-256：
 6. 使指令缓存失效，以 `calls` 调用 `0x05380005`，然后将返回值存入状态 `entry_ret`。
 7. 弹出 `{r4,r5,r6,pc}`，返回到原厂挂载调用方。
 
-这就是当前公开 RAM 工具和 `loader` 容器使用的 **92 字节**版本。早期带有读取前 `entry_ret` 保护的 96 字节变体及描述该变体的文档均已过时。当前的原生 92 字节设计并非已知故障：它在每次挂载时重新加载，并将防止重复任务的职责交给 `g100d_main` 的 ThreadX TCB 检查。V0.912 应用已采用此加载设计通过相机测试。离线模型也会覆盖挂载/重新挂载分支；通俗说明见 [docs/STARTUP.md](docs/STARTUP.md)。
+这就是当前公开 RAM 工具和 `loader` 容器使用的 **92 字节**版本。早期带有读取前 `entry_ret` 保护的 96 字节变体及描述该变体的文档均已过时。当前的原生 92 字节设计并非已知故障：它在每次挂载时重新加载，并将防止重复任务的职责交给 `g100d_main` 的 ThreadX TCB 检查。V0.913 应用已采用此加载设计通过相机测试。离线模型也会覆盖挂载/重新挂载分支；通俗说明见 [docs/STARTUP.md](docs/STARTUP.md)。
 
 ### 4.3 写入计划与安全状态机
 
@@ -377,7 +377,7 @@ python -B installer/tests/test_installer.py
 
 共 16 项测试：固定的 stub/哈希/白名单；仅包含公钥的文件；四会话 RAM 进度与命令数上限；错误版本拒绝；写入前对脏 cave/未知 hook/不一致补丁的拒绝；hook 恢复幂等性；密钥修补的 32 次写入/幂等性/版本错误或未知密钥拒绝及 两轮断点续传（16+16 半字，每轮 ≤20 条命令）上限；清单哈希；针对 key/loader/restore/RAM 卡使用真实临时目录进行暂存；DCIM 卡保护检查；临时文件清理；过期标记与恢复冲突拒绝。`FakeMemory` 是服务调用的 3 块字节数组模拟器；它并非相机驱动测试。
 
-维护者已实机验收 V0.912 应用及其已实现的全部功能（包括全部视频）。作为此确切发布包，仅新的统一主机安装器与封装后的 Flash 更新序列仍待实机验收。离线测试模拟服务时序与 Flash 结果；[TESTPLAN.md](TESTPLAN.md) 跟踪这些尚待完成的实机检查。制作本候选包期间未执行任何真实相机或 Flash 操作。
+维护者已实机验收 V0.913 应用及其已实现的全部功能（包括全部视频）。作为此确切发布包，仅新的统一主机安装器与封装后的 Flash 更新序列仍待实机验收。离线测试模拟服务时序与 Flash 结果；[TESTPLAN.md](TESTPLAN.md) 跟踪这些尚待完成的实机检查。制作本候选包期间未执行任何真实相机或 Flash 操作。
 
 ## 7. 发布资产
 

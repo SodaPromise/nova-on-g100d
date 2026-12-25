@@ -8,7 +8,7 @@ run the offline checks and where the installer and camera-validation material li
 
 > NOVA on G100D runs code inside a camera. Keep the port's rules: **check original bytes before every patch, prefer
 > refusing over guessing, never write Flash from the application, and keep a documented route back to stock.** The
-> V0.912 application is hardware-tested by the maintainer. The new host RAM/Flash installers pass offline tests and
+> V0.913 application is hardware-tested by the maintainer. The new host RAM/Flash installers pass offline tests and
 > are undergoing hardware acceptance as this exact release package.
 
 ---
@@ -46,7 +46,7 @@ developer/
   licenses/                 upstream Barlow OFL and t3mujinpack licence/source notices redistributed with data
   DEVELOPERS.md             this page
   INSTALLER.md              installer internals and safety invariants
-  TESTPLAN.md               hardware-confirmed V0.912 scope, offline evidence and installer acceptance matrix
+  TESTPLAN.md               hardware-confirmed V0.913 scope, offline evidence and installer acceptance matrix
 installer/                  Windows host CLI, USB transport, pinned RAM image, tests, signed Flash assets
   flash_assets/             key / loader / restore containers (Git LFS or Release attachments)
 tools/release/              CHANGELOG.md and RELEASING.md maintainer checklist
@@ -89,14 +89,14 @@ python -B developer/src/build_app.py ../nova-main
 
 | File | What |
 |---|---|
-| `developer/simulator/out/G100DLDR.BIN` | Camera RAM/SD application; copy to SD root. Accepted V0.912 SHA-256 is `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`, 276,208 B. |
+| `developer/simulator/out/G100DLDR.BIN` | Camera RAM/SD application; copy to SD root. Accepted V0.913 SHA-256 is `a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`, 279,828 B. |
 | `developer/simulator/out/g100dldr_v9.elf` | Symbols/sections for layout checks. |
 | object files | Build intermediates in the ignored `out/` directory. |
 
 The build verifies six fixed trampoline addresses, `g_state == __bss_start`, film-canister lease size and RAM bounds.
 It replaces BIN only after checks succeed. `developer/simulator/out` and generated `zh_i18n_data.h` are ignored by git.
 
-To refresh the checked-in dist from a verified build, copy the BIN to `dist/firmware-v0.912/G100DLDR.BIN`, keep
+To refresh the checked-in dist from a verified build, copy the BIN to `dist/firmware-v0.913/G100DLDR.BIN`, keep
 `NOVALUTS.BIN` and update `dist/SHA256SUMS.txt` plus `installer/flash_manifest.json` if hashes change. This candidate's
 dist was rebuilt this way.
 
@@ -108,7 +108,7 @@ repository root, with `gcc` on PATH or `--cc` pointing to it:
 ```powershell
 python -m pip install -r developer/simulator/requirements.txt
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe
-$env:NOVA_LUT_PACK = "$PWD\dist\firmware-v0.912\NOVALUTS.BIN"   # optional, to see pack films
+$env:NOVA_LUT_PACK = "$PWD\dist\firmware-v0.913\NOVALUTS.BIN"   # optional, to see pack films
 python -B developer/simulator/sim_v9_app.py
 ```
 
@@ -118,7 +118,7 @@ Without `NOVA_LUT_PACK` the simulator starts with built-in choices. The full reg
 
 ```powershell
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe --test `
-  --lut-pack dist/firmware-v0.912/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
+  --lut-pack dist/firmware-v0.913/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
 ```
 
 `TEALORNG.CUB` is not required to install or start NOVA. `--smoke` without pack writes four 960×640 PNGs under
@@ -179,13 +179,13 @@ remain in RAM, so removing the battery removes active feature state even though 
 
 ### 5.3 RAM layout
 
-G100D V1.5 `program` is loaded in writable RAM at base `0x04A80000`. The accepted V0.912 binary uses a 704 KiB tail
+G100D V1.5 `program` is loaded in writable RAM at base `0x04A80000`. The accepted V0.913 binary uses a 704 KiB tail
 region; it is real silicon-specific layout, not a generic heap.
 
 | Region | Range | Size/use | Headroom in V0.91 |
 |---|---|---:|---:|
 | `.far` / FARPOOL | `0x05340000..0x0537F680` | 259,712 B of 262,144 B | 2,432 B (`0x980`) |
-| Image `.text+.data` | `0x05380000..0x053E4E20` | 276,208 B | Stage-1 reads up to 448 KiB; 45,536 B below window end |
+| Image `.text+.data` | `0x05380000..0x053E4E20` | 279,828 B | Stage-1 reads up to 448 KiB; 45,536 B below window end |
 | `.bss` | `0x053E50C0..0x053EFE80` | 44,480 B, hard limit `0x053F0000` | **384 B (`0x180`)** |
 | `g_state` | `0x053E50C0` | diagnostics at start of `.bss` | Must match `installer/ram_image.py`; not the old v10.x addresses |
 
@@ -202,7 +202,7 @@ tested against the public ELF's `0x053E50C0`.
   hooks and lets keys pass to stock if the task stops ticking.
 - Runtime patches clean/invalidate D-cache, use all-core `ICIALLUIS`/`BPIALLIS` where needed. The Stage-1's stock
   `icache_inv_all` alone is single-core; v0.10.10+ moved all-core maintenance into `g100d_main` before task creation.
-- V0.912 layout/gates are not identical to older v10.11 builds. Use the measured ELF and current source, not old research
+- V0.913 layout/gates are not identical to older v10.11 builds. Use the measured ELF and current source, not old research
   addresses. The app's internal version is `NOVA_VERSION` from `preview_version.h`.
 
 ### 5.5 Colour and video details
@@ -225,19 +225,19 @@ python -B developer/src/build_app.py ../nova-main
 
 # PC simulator regression and smoke (needs upstream checkout and separate TEALORNG.CUB fixture for full regression)
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe --test `
-  --lut-pack dist/firmware-v0.912/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
+  --lut-pack dist/firmware-v0.913/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe
 python -B developer/simulator/sim_v9_app.py --smoke
 ```
 
-Candidate results are recorded in [TESTPLAN.md](TESTPLAN.md): the V0.912 application and implemented features are
+Candidate results are recorded in [TESTPLAN.md](TESTPLAN.md): the V0.913 application and implemented features are
 hardware-confirmed by the maintainer, reproducible BIN hash and PC regression/smoke pass, installer 17/17 and Flash
 static checks pass, and the separate development Unicorn model passes 12/12. These offline tests open no real USB
 camera and write no Flash; the new installer commands' hardware status is tracked separately.
 
 ### 6.2 Hardware
 
-The V0.912 application has been tested and accepted on the camera by the maintainer, including every implemented video
+The V0.913 application has been tested and accepted on the camera by the maintainer, including every implemented video
 function. The remaining installer acceptance matrix and reporting fields are in [TESTPLAN.md](TESTPLAN.md). Any physical
 RAM/Flash operation needs the owner's explicit approval for that action. Historic prototype results are not used to
 silently upgrade the new host installer or packaged Flash sequence.
@@ -253,7 +253,7 @@ tested sample, not a promise about this exact candidate.
 
 | File | Required | Notes |
 |---|---|---|
-| `G100DLDR.BIN` | Yes for NOVA | Core app at SD root; accepted 276,208 B SHA-256 in `dist/SHA256SUMS.txt`. |
+| `G100DLDR.BIN` | Yes for NOVA | Core app at SD root; accepted 279,828 B SHA-256 in `dist/SHA256SUMS.txt`. |
 | `NOVALUTS.BIN` | Optional | 721,120 B; header `NLUT`, record size 2212 B; 326 film records. Two built-in V-Log entries can exist without it. |
 | `NOVA.CFG`, `NOVA.NEW` | Generated | Version-2 text config with FNV integrity; CFG primary, NEW backup. No arbitrary corruption immunity beyond validated format/checksum. |
 | `NOVA.RUN` | Generated | `starting`/`ready`/`skipped`/`failed` breaker marker. Card preparation rejects stale marker on first install. |
@@ -292,7 +292,7 @@ font file is committed.
 - The large upstream NOVA checkout, upstream generator inputs not needed for this port's build, Panasonic firmware
   download, or an independent low-level camera recovery tool.
 - The hardware acceptance record for the new unified installer commands and packaged Flash sequence as this exact
-  release package. The V0.912 application itself is hardware-tested; those installer/package gates remain explicit.
+  release package. The V0.913 application itself is hardware-tested; those installer/package gates remain explicit.
 - Unrelated `.cube` regression fixture `TEALORNG.CUB` or private HxC/PSD research archives; use your own compatible
   fixture for the optional full PC test command.
 
@@ -303,7 +303,7 @@ font file is committed.
 
 欢迎，爱动手钻研的你。本页说明 G100D 移植版的组成方式、如何在 PC 上构建和模拟它、如何运行离线检查，以及安装器与相机验证材料所在的位置。
 
-> NOVA 在 G100D 上让代码在相机内部运行。请遵守本移植版的规则：**每次打补丁前先核对原始字节，宁可拒绝也不要猜测，绝不从应用程序写入 Flash，并保留一条有文档记录、可恢复至原厂固件的路径。** V0.912 应用程序已由维护者完成实机测试。新的主机端 RAM/Flash 安装器已通过离线测试，目前正作为这一确切发布包接受实机验收。
+> NOVA 在 G100D 上让代码在相机内部运行。请遵守本移植版的规则：**每次打补丁前先核对原始字节，宁可拒绝也不要猜测，绝不从应用程序写入 Flash，并保留一条有文档记录、可恢复至原厂固件的路径。** V0.913 应用程序已由维护者完成实机测试。新的主机端 RAM/Flash 安装器已通过离线测试，目前正作为这一确切发布包接受实机验收。
 
 ---
 
@@ -339,7 +339,7 @@ developer/
   licenses/                 upstream Barlow OFL and t3mujinpack licence/source notices redistributed with data
   DEVELOPERS.md             this page
   INSTALLER.md              installer internals and safety invariants
-  TESTPLAN.md               hardware-confirmed V0.912 scope, offline evidence and installer acceptance matrix
+  TESTPLAN.md               hardware-confirmed V0.913 scope, offline evidence and installer acceptance matrix
 installer/                  Windows host CLI, USB transport, pinned RAM image, tests, signed Flash assets
   flash_assets/             key / loader / restore containers (Git LFS or Release attachments)
 tools/release/              CHANGELOG.md and RELEASING.md maintainer checklist
@@ -375,13 +375,13 @@ python -B developer/src/build_app.py ../nova-main
 
 | 文件 | 说明 |
 |---|---|
-| `developer/simulator/out/G100DLDR.BIN` | 相机 RAM/SD 应用程序；复制到 SD 卡根目录。已验收的 V0.912 SHA-256 为 `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`，大小 276,208 B。 |
+| `developer/simulator/out/G100DLDR.BIN` | 相机 RAM/SD 应用程序；复制到 SD 卡根目录。已验收的 V0.913 SHA-256 为 `a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`，大小 279,828 B。 |
 | `developer/simulator/out/g100dldr_v9.elf` | 用于布局检查的符号和节。 |
 | 目标文件 | 位于被忽略的 `out/` 目录中的构建中间产物。 |
 
 构建过程会校验六个固定跳板地址、`g_state == __bss_start`、胶片暗盒租约大小以及 RAM 边界。只有检查成功后才会替换 BIN。`developer/simulator/out` 和生成的 `zh_i18n_data.h` 均被 git 忽略。
 
-若要用经过验证的构建刷新已签入的 dist，请将 BIN 复制到 `dist/firmware-v0.912/G100DLDR.BIN`，保留 `NOVALUTS.BIN`，并在哈希发生变化时更新 `dist/SHA256SUMS.txt` 以及 `installer/flash_manifest.json`。本候选版本的 dist 就是这样重新构建的。
+若要用经过验证的构建刷新已签入的 dist，请将 BIN 复制到 `dist/firmware-v0.913/G100DLDR.BIN`，保留 `NOVALUTS.BIN`，并在哈希发生变化时更新 `dist/SHA256SUMS.txt` 以及 `installer/flash_manifest.json`。本候选版本的 dist 就是这样重新构建的。
 
 ## 4. PC 模拟器
 
@@ -390,7 +390,7 @@ python -B developer/src/build_app.py ../nova-main
 ```powershell
 python -m pip install -r developer/simulator/requirements.txt
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe
-$env:NOVA_LUT_PACK = "$PWD\dist\firmware-v0.912\NOVALUTS.BIN"   # optional, to see pack films
+$env:NOVA_LUT_PACK = "$PWD\dist\firmware-v0.913\NOVALUTS.BIN"   # optional, to see pack films
 python -B developer/simulator/sim_v9_app.py
 ```
 
@@ -398,7 +398,7 @@ python -B developer/simulator/sim_v9_app.py
 
 ```powershell
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe --test `
-  --lut-pack dist/firmware-v0.912/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
+  --lut-pack dist/firmware-v0.913/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
 ```
 
 安装或启动 NOVA 都不需要 `TEALORNG.CUB`。不带该包的 `--smoke` 会在 `developer/simulator/out` 下写出四张 960×640 的 PNG 图像。
@@ -455,12 +455,12 @@ Persistent Flash (advanced; camera updater performs R3)
 
 ### 5.3 RAM 布局
 
-G100D V1.5 的 `program` 加载到基址为 `0x04A80000` 的可写 RAM 中。已验收的 V0.912 二进制使用 704 KiB 的尾部区域；这是特定于真实芯片的布局，并非通用堆。
+G100D V1.5 的 `program` 加载到基址为 `0x04A80000` 的可写 RAM 中。已验收的 V0.913 二进制使用 704 KiB 的尾部区域；这是特定于真实芯片的布局，并非通用堆。
 
-| 区域 | 范围 | 大小/用途 | V0.912 中的余量 |
+| 区域 | 范围 | 大小/用途 | V0.913 中的余量 |
 |---|---|---:|---:|
 | `.far` / FARPOOL | `0x05340000..0x0537F680` | 262,144 B 中的 259,712 B | 2,432 B（`0x980`） |
-| 映像 `.text+.data` | `0x05380000..0x053E4E20` | 276,208 B | Stage-1 最多读取 448 KiB；距窗口末端还有 45,536 B 余量 |
+| 映像 `.text+.data` | `0x05380000..0x053E4E20` | 279,828 B | Stage-1 最多读取 448 KiB；距窗口末端还有 45,536 B 余量 |
 | `.bss` | `0x053E50C0..0x053EFE80` | 44,480 B，硬上限 `0x053F0000` | **384 B（`0x180`）** |
 | `g_state` | `0x053E50C0` | 位于 `.bss` 起始处的诊断数据 | 必须与 `installer/ram_image.py` 匹配；不是旧 v10.x 的地址 |
 
@@ -471,7 +471,7 @@ G100D V1.5 的 `program` 加载到基址为 `0x04A80000` 的可写 RAM 中。已
 - `nova_task` 最多等待约五秒以获取 LCD 缓冲区；若等不到，它会休眠、不安装任何钩子，也不写入任何标记。随后它检查 `NOVA.RUN`：若先前的标记为 `starting`，则会导致 `skipped` 并进入空闲；`failed`/`skipped` 可以重试。
 - 只有当原始内容与固定的两个半字都匹配时，应用才会安装钩子。关键的 LUT/密钥/可见性不匹配会回滚已安装的钩子，并写入 `failed`。触摸钩子记录在一个位掩码中。心跳看门狗会在任务停止跳动时停用 UI 钩子，并让按键传递给原厂固件。
 - 运行时补丁会清理/失效 D-cache，并在需要时执行全核 `ICIALLUIS`/`BPIALLIS`。Stage-1 中原厂自带的 `icache_inv_all` 本身仅作用于单核；从 v0.10.10+ 开始，全核维护被移到创建任务之前的 `g100d_main` 中。
-- V0.912 的布局和门控条件与更早的 v10.11 构建并不完全相同。请使用实测的 ELF 和当前源码，不要使用旧的研究地址。应用的内部版本是来自 `preview_version.h` 的 `NOVA_VERSION`。
+- V0.913 的布局和门控条件与更早的 v10.11 构建并不完全相同。请使用实测的 ELF 和当前源码，不要使用旧的研究地址。应用的内部版本是来自 `preview_version.h` 的 `NOVA_VERSION`。
 
 ### 5.5 色彩与视频细节
 
@@ -490,16 +490,16 @@ python -B developer/src/build_app.py ../nova-main
 
 # PC simulator regression and smoke (needs upstream checkout and separate TEALORNG.CUB fixture for full regression)
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe --test `
-  --lut-pack dist/firmware-v0.912/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
+  --lut-pack dist/firmware-v0.913/NOVALUTS.BIN --sample-lut C:\path\to\TEALORNG.CUB
 python -B developer/simulator/build_sim.py --upstream ../nova-main --cc C:\mingw64\bin\gcc.exe
 python -B developer/simulator/sim_v9_app.py --smoke
 ```
 
-候选版本的测试结果记录在 [TESTPLAN.md](TESTPLAN.md) 中：V0.912 应用程序及已实现功能已由维护者完成实机确认，可复现的 BIN 哈希以及 PC 回归/冒烟测试均通过，安装器测试 17/17 与 Flash 静态检查均通过，独立的开发用 Unicorn 模型也以 12/12 通过。这些离线测试不会打开任何真实 USB 相机，也不会写入 Flash；新安装器命令的硬件状态另行跟踪。
+候选版本的测试结果记录在 [TESTPLAN.md](TESTPLAN.md) 中：V0.913 应用程序及已实现功能已由维护者完成实机确认，可复现的 BIN 哈希以及 PC 回归/冒烟测试均通过，安装器测试 17/17 与 Flash 静态检查均通过，独立的开发用 Unicorn 模型也以 12/12 通过。这些离线测试不会打开任何真实 USB 相机，也不会写入 Flash；新安装器命令的硬件状态另行跟踪。
 
 ### 6.2 硬件
 
-V0.912 应用程序已由维护者在相机上测试并验收，涵盖所有已实现的视频功能。其余的安装器验收矩阵与报告字段见 [TESTPLAN.md](TESTPLAN.md)。任何针对实体设备的 RAM/Flash 操作都需要所有者对该操作给予明确批准。历史原型结果不会被用来悄然提升新主机端安装器或打包后的 Flash 更新序列的验收状态。
+V0.913 应用程序已由维护者在相机上测试并验收，涵盖所有已实现的视频功能。其余的安装器验收矩阵与报告字段见 [TESTPLAN.md](TESTPLAN.md)。任何针对实体设备的 RAM/Flash 操作都需要所有者对该操作给予明确批准。历史原型结果不会被用来悄然提升新主机端安装器或打包后的 Flash 更新序列的验收状态。
 
 ### 6.3 仅用于开发的验证资产
 
@@ -509,7 +509,7 @@ V0.912 应用程序已由维护者在相机上测试并验收，涵盖所有已�
 
 | 文件 | 是否必需 | 说明 |
 |---|---|---|
-| `G100DLDR.BIN` | 运行 NOVA 时必需 | SD 卡根目录下的核心应用；已验收版本（276,208 B）的 SHA-256 见 `dist/SHA256SUMS.txt`。 |
+| `G100DLDR.BIN` | 运行 NOVA 时必需 | SD 卡根目录下的核心应用；已验收版本（279,828 B）的 SHA-256 见 `dist/SHA256SUMS.txt`。 |
 | `NOVALUTS.BIN` | 可选 | 721,120 B；文件头为 `NLUT`，记录大小为 2212 B；共 326 条胶片记录。没有它时，仍可以有两条内置 V-Log 条目。 |
 | `NOVA.CFG`、`NOVA.NEW` | 生成 | 带 FNV 完整性校验的版本 2 文本配置；CFG 为主配置，NEW 为备份。除了经过验证的格式与校验和，对任意损坏没有防护能力。 |
 | `NOVA.RUN` | 生成 | `starting`/`ready`/`skipped`/`failed` 断路器标记。首次安装时，存储卡准备流程会拒绝陈旧标记。 |
@@ -533,6 +533,6 @@ V0.912 应用程序已由维护者在相机上测试并验收，涵盖所有已�
 
 - 私有 ECDSA 签名标量、密钥备份、AES 固件内容密钥、已解密的官方固件镜像以及开发构建历史。
 - 庞大的上游 NOVA 检出副本、本移植构建不需要的上游生成器输入、Panasonic 固件下载，或独立的底层相机恢复工具。
-- 针对新统一安装器命令以及作为这一确切发布包的打包 Flash 序列的硬件验收记录。V0.912 应用程序本身已通过实机测试；这些安装器/发布包门禁仍被明确保留，尚待实机验收。
+- 针对新统一安装器命令以及作为这一确切发布包的打包 Flash 序列的硬件验收记录。V0.913 应用程序本身已通过实机测试；这些安装器/发布包门禁仍被明确保留，尚待实机验收。
 - 无关的 `.cube` 回归夹具 `TEALORNG.CUB`，或私有的 HxC/PSD 研究归档；如需运行可选的完整 PC 测试命令，请使用你自己的兼容夹具。
 

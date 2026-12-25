@@ -42,7 +42,7 @@ def make(name):
    srcs[1]=emit('gfx.c',gfx)
   if name=='standard':
    srcs[7]=emit('assets.c',assets)
-   srcs+=[here/'hdf_g100d.c',here/'s9_std_stub.c']
+   srcs+=[here/'hdf_g100d.c',here/'livend_g100d.c',here/'s9_std_stub.c']
   else:
    a=read(pc/'adapter.c').split('void gd_next_mode')[0]
    a=re.sub(r'int nm_language.*','',a).replace('#include <stdio.h>','static int copystr(char*b,int n,const char*f,const char*s){int i=0;while(i+1<n&&s[i]){b[i]=s[i];i++;}if(n)b[i]=0;return i;}').replace('snprintf(','copystr(')
@@ -54,12 +54,12 @@ def make(name):
     a,s,assets=reduce(a,s,assets,out,pc,name)
     s=s.replace('if (keyis(key, n, "s9.on")) s9_enabled = num(&v) ? 1 : 0;','if (keyis(key, n, "s9.on")) s9_enabled = 1;')
    srcs[7]=emit('assets.c',assets)
-   srcs+=[here/'hdf_g100d.c',emit('adapter.c',a),emit('s9.c',s)]
+   srcs+=[here/'hdf_g100d.c',here/'livend_g100d.c',emit('adapter.c',a),emit('s9.c',s)]
  objs=[]
  for p in srcs:
   o=out/(p.stem+'.o');objs.append(str(o))
   if p.parent in (out,pc,pc/'out',here) or p.stem in ('can_g100d_generated','gfx') or not o.exists() or o.stat().st_mtime<p.stat().st_mtime or p==sim/'menu_g100d_port.c':
-   cf=['-O2' if f=='-Os' else f for f in flags] if (full and p.stem in ('can_g100d_generated','gfx')) else flags
+   cf=['-O2' if f=='-Os' else f for f in flags] if (full and p.stem in ('can_g100d_generated','gfx','livend_g100d')) else flags
    run([*cf,'-c',str(p),'-o',str(o)])
  ld=read(app/'src/g100d_v9.ld')
  if lean and name!='standard':ld=ld.replace('*cube.o(', '*s9.o(.bss.rows .bss.nv .bss.nvpg .bss.subs .bss.lab .bss.val)\n        *cube.o(')

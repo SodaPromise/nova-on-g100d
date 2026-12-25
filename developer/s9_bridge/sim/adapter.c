@@ -105,6 +105,11 @@ int gd_custom_return(void){
  return r->page==1 && g[0]==1 && g[10]==2 && *(volatile u16*)(g+2)==r->id &&
         *(volatile u32*)(g+12)==0x6a30000+r->table;
 }
+int gd_sublist_active(void){
+ if(gd_fixture)return 0;
+ u32 a=*(volatile u32*)0x06a41d8cu;
+ return (a==2u||a==171u) && *(volatile u8*)0x06d0cf6au==3u;
+}
 #endif
 int nm_native_app(void){
 #ifdef __arm__

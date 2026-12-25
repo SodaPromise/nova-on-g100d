@@ -144,12 +144,19 @@ static const struct { u16 id,scr,tbl; u8 pg,fl; } gd_spec[6]={
  {0x022du,0x3013u,0x75f8u,3u,1u},
 };
 typedef void (*gd_lfn_t)(void);
+static void gd_l1_scn(void){
+ ((void(*)(u32))0x04d1c2a3u)(15u);
+ u32 mode=*(volatile u8*)0x06d0d786u;
+ if(*(volatile u8*)0x06d0d82au==2u)((void(*)(u32,u32))0x04ee73c3u)(1u,mode);
+ else ((void(*)(u32,u32))0x04eca20fu)(1u,mode);
+}
 static gd_lfn_t gd_l1_fn(int pg){
  switch(pg){
   case 0: case 9: case 12: case 19: case 23: return (gd_lfn_t)0x04e6db5du;
   case 1: return (gd_lfn_t)0x04e6d523u;
   case 2: return (gd_lfn_t)0x04e6d0cbu;
   case 3: return (gd_lfn_t)0x04e6b1bdu;
+  case 15: return gd_l1_scn;
   case 16: return (gd_lfn_t)0x04e6e52bu;
   case 21: return (gd_lfn_t)0x04e6e4a7u;
  }
@@ -181,11 +188,37 @@ int gd_ui_exec(int pg,int id,int raw_val,int table){
    *(volatile u32*)0x06d0cf78u=0x06a305c0u;
    *(volatile u16*)0x06a42d32u=0xffffu;
   }
+  u32 op=*(volatile u32*)0x06a478c4u;
   g[0]=((u32)(u8)pg)|((u32)(u16)id<<16);g[1]=0u;g[2]=2u<<16;g[3]=(u32)table;
   fn();
-  if(*app!=oa){
+  if(*app!=oa || (*(volatile u32*)0x06a478c4u!=op && *(volatile u32*)0x06a478c4u>2u)){
    if(oa==1u)*(volatile u16*)0x06a42d34u=0x3002u;
    return 1;
+  }
+  /* Level-3 stock sub-list (g[10]==3): open stock APP=2 (or APP=171 for Custom) directly on this sub-list. */
+  if(*(volatile u8*)0x06d0cf6au==3u){
+   u16 sub_val=*(volatile u16*)0x06d0cf64u;
+   if(pg==1){
+    u32 grp=((u32(*)(u32))0x04d1c7cdu)((u32)(u16)id);
+    if(grp<0x18u||grp>0x1cu)grp=0x18u;
+    ((void(*)(u32,u32,u32))0x04eb88a9u)(0x06a30720u,grp,(u32)(u16)id);
+    *(volatile u8*)0x06d0cf6au=2u;
+    *(volatile u16*)0x06d0cf62u=(u16)id;
+    *(volatile u32*)0x06d0cf6cu=(u32)table;
+    ((void(*)(u32))0x04ec4929u)(sub_val);
+    ((void(*)(void))0x04e4d389u)();
+    if(*app==171u && *(volatile u8*)0x06d0cf6au==3u)return 1;
+   }else{
+    ((void(*)(u32))0x04e6ac59u)(0u);
+    g[0]=((u32)(u8)pg)|((u32)(u16)id<<16);g[1]=0u;g[2]=2u<<16;g[3]=(u32)table;
+    ((void(*)(u32))0x04d1b1abu)((u32)(u8)pg);
+    ((void(*)(u32,u32,u32))0x04d16d63u)(0x06a3bd48u,0x1010u,(u32)table);
+    ((void(*)(u32,u32,u32))0x04d16d63u)(0x06a3bd48u,0x1011u,(u32)table);
+    ((void(*)(void))0x04d1b0b3u)();
+    ((void(*)(u32))0x04d1bf0bu)(sub_val);
+    ((void(*)(void))0x04e4d389u)();
+    if(*app==2u && *(volatile u8*)0x06d0cf6au==3u)return 1;
+   }
   }
   g[0]=og[0];g[1]=og[1];g[2]=og[2];g[3]=og[3];
   return 0;

@@ -5,9 +5,10 @@
 
 [Home](../README.md) · **Features** · [First-time installation](installation-first-time.md) · [Using NOVA](using-nova.md) · [Troubleshooting](troubleshooting.md)
 
-NOVA on G100D V0.912 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D (in both
-**Standard** and optional **S9 Menu Beta** editions). The V0.912 Preview application and active features listed below
-have been verified on the target camera by the maintainer. Screenshots below are 960×640 simulator captures of the
+NOVA on G100D V0.913 Preview ports the upstream NOVA interface and colour work to the Panasonic DC-G100D (in both
+**Standard** and optional **S9 Menu Beta** editions). The V0.913 Preview core application and active features listed
+below have been verified on the target camera by the maintainer (with **LiveND (Live Composite)** clearly marked
+**Beta**). Screenshots below are 960×640 simulator captures of the
 classic NOVA UI; the 75% battery reading is a fixed simulator sample.
 
 ## Contents
@@ -226,6 +227,20 @@ of the accepted video scope.
 
 ## Tools, About and persistence
 
+- **3rd-party lens EFC (`Tools → 3rd-party lens EFC`, hardware-verified):** unlocks Electronic Front Curtain (`EFC`)
+  shutter (including `AUTO` EFC ≤ 1/500 s / ESHTR above) for 3rd-party electronic M43 lenses that Panasonic's stock V1.5
+  firmware locks to `ESHTR` only. Immediately refreshes the camera's Shutter Type menu on toggle and reverts cleanly
+  when turned off.
+- **LiveND (Live Composite) *(Beta)* (`Tools → LiveND (Live Composite)`):** computational in-camera ND filter
+  (`Off`, `Unlimited`, `ND4 (4f)`, `ND8 (8f)`, `ND16 (16f)`, `ND32 (32f)`, `ND64 (64f)`). Hooks G100D's native Live View
+  Composite 12-bit packed RAW merge workers (`10 px / 16 B`) to replace lighten-only (`max`) stacking with an unbiased
+  Q16 running average + stochastic rounding. Exposure stays constant while moving water, clouds, or traffic average into
+  smooth long-exposure blur, saved natively as **12-bit RAW (RW2) + JPEG**.
+  - *Usage*: enable LiveND in *Tools* → switch mode dial to **M** → open **Photo → Live View Composite** (directly
+    reachable in both stock menu and S9 Menu) → set normal single-frame exposure on a tripod → press **Start** → press
+    shutter (auto-stops at target ND count, or press shutter again to finish early).
+  - *Beta caveats*: requires **M** mode and a tripod (no handheld alignment), follows Live View Composite's single-frame
+    shutter range, and should be turned `Off` before shooting stock lighten-only star trails / fireworks.
 - **NOVA settings / Tools:** reports save state (`Saved` or `Up to date`) and provides **Reset NOVA settings** with a
   confirmation dialog. Reset returns look, colour, tone, interface and video settings to defaults and schedules them to
   be written after closing NOVA.
@@ -241,11 +256,12 @@ of the accepted video scope.
 
 ## Evidence
 
-The maintainer has verified the **V0.912 Preview** application (Standard `276,208 B`, SHA-256
-`5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`; S9 Menu Beta `356,244 B`, SHA-256
-`8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`) and the **full Persistent Flash closed-loop
-workflow** on real DC-G100D V1.5 hardware. Offline ARM layout checks, Windows regression and 17/17 installer tests
-also pass; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
+The maintainer has verified the **V0.913 Preview** core application (Standard `279,828 B`, SHA-256
+`a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`; S9 Menu Beta `360,316 B`, SHA-256
+`2d590d936378f6a73a91f26a5a47e3a2979f640c902d93de1e65a4f490645544`), **3rd-party lens EFC unlock**, and the **full
+Persistent Flash closed-loop workflow** on real DC-G100D V1.5 hardware. **LiveND (Beta)** and the newly wired **48 S9
+Menu native items** (176/176 total) are verified by full ARM Cortex-A7 Unicorn end-to-end tests alongside Windows
+regression and 17/17 installer tests; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
 
 ---
 
@@ -254,7 +270,7 @@ also pass; see [developer/TESTPLAN.md](../developer/TESTPLAN.md).
 
 [首页](../README.md) · **功能** · [首次安装](installation-first-time.md) · [使用 NOVA](using-nova.md) · [故障排查](troubleshooting.md)
 
-G100D 上的 NOVA V0.912 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D。V0.912 应用以及本页列出的各项已实现功能——包括每一项 Video 选项——均已由项目维护者在目标相机上完成测试并验收通过。这些截图是 V0.912 在最终按情境调整 DISP 的更新之前由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
+G100D 上的 NOVA V0.913 Preview 将上游 NOVA 界面与色彩工作移植到 Panasonic DC-G100D（提供**标准版**与 **S9 菜单 Beta 版**）。核心应用与以下主要功能（含**副厂镜头电子前帘解锁**）已由项目维护者在目标相机上完成实机验证；**LiveND（实时合成）** 与 S9 菜单新补齐的 48 项原厂入口已完成全量 ARM Unicorn 离线端到端验证，以 **Beta** 形态发布。这些截图由模拟器捕获的 960×640 画面；75% 电池读数是模拟器的固定样本。
 
 <a id="contents"></a>
 ## 目录
@@ -437,6 +453,10 @@ Open Gate 捕获、零拉伸/零绿边输出和机内回放均已在相机上实
 <a id="tools-about-and-persistence"></a>
 ## 工具、关于与持久化
 
+- **副厂镜头电子前帘（`工具 → 副厂镜头电子前帘`，已实机验证）：** 解锁带电子触点的副厂 M43 镜头在 G100D 上的**电子前帘快门（`EFC`）**（含 `AUTO` 下 ≤ 1/500 s 自动 EFC、高于 1/500 s 自动 ESHTR）。开关即时刷新原厂「快门类型」菜单，关闭即无痕恢复原厂限制。
+- **LiveND (实时合成) *（Beta 实验功能）*（`工具 → LiveND (实时合成)`）：** 机内计算模拟减光镜，提供 `关 / 不限 / ND4 (4帧) / ND8 (8帧) / ND16 (16帧) / ND32 (32帧) / ND64 (64帧)`。通过劫持原厂「实时视图合成」的 12-bit 打包 RAW 合成工作函数（10 像素 / 16 字节），将原本的“只取更亮（`max`）”替换为 Q16 无偏滑动平均 + 随机舍入，使画面亮度始终保持单帧曝光水平、同时将水流/云层/车流平滑拉丝，原生输出 **真 12-bit RAW（RW2）+ JPEG**。
+  - *用法*：在「工具」页打开 LiveND 并选定档位 → 切到 **M 档**并架好三脚架 → 进入原厂或 S9 菜单的 **`照片 → 实时视图合成`** → 设好单帧正常曝光快门 → 点 **开始** → 按快门拍摄（到目标帧数自动停拍保存，也可随时再按快门提前结束）。
+  - *Beta 注意事项*：仅限 **M 档**与实时视图合成支持的单帧快门范围，不支持手持机内对齐，强烈建议使用三脚架；要拍原厂“变亮叠加”星轨/烟花时请先关闭 LiveND。
 - **NOVA settings / Tools：** 报告保存状态（`Saved` 或 `Up to date`），并提供带确认对话框的 **Reset NOVA settings**。重置会将外观、色彩、色调、界面与视频设置恢复为默认值，并安排它们在关闭 NOVA 后写入。
 - **Automatic settings：** `NOVA.CFG` 与经过校验的回退文件 `NOVA.NEW` 存储带 FNV 完整性校验的 v2 键/值文本。空闲状态下，保存会在最后一次更改约四秒后执行；菜单打开、正在录制、帧缓冲无效或存在活跃输入时，保存会推迟。每次尝试先写入 NEW，检查长度/回读，然后更新 CFG；失败会退避并重试。重新加载时优先采用有效的 CFG，损坏的 CFG 会回退到有效的 NEW，而无效或缺失的文件则使用默认值。
 - **About：** NOVA 版本、相机型号 `DC-G100D`、固件 `V1.5`、真实快门计数与开机计数；移植：SodaPromise；基于 frxncyyy 的 NOVA。
@@ -445,5 +465,5 @@ Open Gate 捕获、零拉伸/零绿边输出和机内回放均已在相机上实
 <a id="evidence"></a>
 ## 验收证据
 
-维护者已在 DC-G100D V1.5 实机上完成 **V0.912 Preview** 应用（标准版 `276,208 B`，SHA-256 `5cf8e0b07c9e115e9988388b49d44da5892cedfbde199ada556c7535da135848`；S9 菜单 Beta 版 `356,244 B`，SHA-256 `8c3dc63b9b60f6e185dd1437dd5c250ffdc062375b691e5866d0b1ca2dfe8f8e`）以及**持久化 Flash 全流程闭环**的端到端验收；Windows 回归测试、ARM 布局检查与 17/17 安装器离线测试也全部通过；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
+维护者已在 DC-G100D V1.5 实机上完成 **V0.913 Preview** 核心应用（标准版 `279,828 B`，SHA-256 `a689e068c0a1e47ecc652f3f73fb3ff74b8e9e075cfb370d28bfb1e730b580a2`；S9 菜单 Beta 版 `360,316 B`，SHA-256 `2d590d936378f6a73a91f26a5a47e3a2979f640c902d93de1e65a4f490645544`）、**副厂镜头电子前帘解锁** 以及**持久化 Flash 全流程闭环**的实机验收；**LiveND（Beta）** 与 S9 菜单全部 176/176 项原厂路由均已通过全量 ARM Cortex-A7 Unicorn 端到端测试、Windows 回归测试、ARM 布局检查与 17/17 安装器离线测试；参见 [developer/TESTPLAN.md](../developer/TESTPLAN.md)。
 

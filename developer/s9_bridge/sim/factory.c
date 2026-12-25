@@ -922,13 +922,24 @@ int s9_native_poll(u32 t)
     now = t;
     if (native_item < 0) return 0;
     int app = nm_native_app();
+    int sub = 0;
 #ifdef __arm__
     extern int gd_custom_return(void);
-    if(app==171 && gd_custom_return())app=2;
+    extern int gd_sublist_active(void);
+    sub = gd_sublist_active();
+    if (!sub && app == 171 && gd_custom_return()) app = 2;
 #endif
-    if (app > 2 && app < 248) native_seen = 1;
-    if ((native_seen && (app == 1 || app == 2)) || (!native_seen && t - native_t0 > 1500)) {
+    if (sub || (app > 2 && app != 171 && app < 248)) native_seen = 1;
+    if ((!sub && native_seen && (app == 1 || app == 2 || app == 3 || app == 171)) || (!native_seen && t - native_t0 > 1500)) {
         if (!native_seen) { nm_close_native();nm_refresh();cache_sub=-1;nm_note(NM_OP_OPEN, native_item, 0, NM_R_NOSCREEN, 0, app); native_item = -1; err_msg(NM_E_UI); return 1; }   /* natm: E23 */
+        if (app == 1 || app == 3) {
+            /* Native screen exited directly to Live View (e.g. Live View Composite / Multi Exp Start or half-shutter)
+             * or Playback view: close S9 cleanly instead of covering live view with the menu. */
+            nm_close_native();
+            nm_refresh();
+            native_item = -1; s_open = 0; ov = OV_NONE; ssp = -1; opt_item = -1; cache_sub = -1;
+            return 0;
+        }
         nm_close_native();                      /* night 4 (disp): the firmware's menu is never kept behind NOVA any more: leave it, NOVA takes over */
         int source=native_item;
         int refreshed=nm_refresh();

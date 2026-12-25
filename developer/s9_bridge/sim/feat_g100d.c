@@ -185,9 +185,11 @@ int feat_grain_level(void)
 static int grain_session;
 void feat_grain_changed(void) { grain_session = 1; }
 int g100d_active_grain(void) { return grain_session ? feat_grain_level() : 0; }
-int hdf_level = 0, hal_level = 0;
+int hdf_level = 0, hal_level = 0, efc_unlock = 0, livend_mode = 0;
 int g100d_active_hdf(void) { return (hdf_level >= 1 && hdf_level <= 3) ? hdf_level : 0; }
 int g100d_active_hal(void) { return (hal_level >= 1 && hal_level <= 2) ? hal_level : 0; }
+int g100d_active_efc(void) { return efc_unlock ? 1 : 0; }
+int g100d_active_livend(void) { return (livend_mode >= 1 && livend_mode <= 6) ? livend_mode : 0; }
 /* ---------- video ---------- */
 /* 29:59: the predicate 0xbe23e is `push {r4,lr}; bl 0xbe22e; ...`. The patch replaces the bl at 0xbe240 with
  * `movs r0,#0; pop {r4,pc}` — four bytes inside one cache line (0xbe23e itself straddles two lines, so the function
@@ -1165,7 +1167,7 @@ extern int og_uv; void og_uv_changed(void);
 /* settings that are not fields of cfg: {key, variable, min, max, default} */
 #define EXTRA_ITEMS(X) X(touch_ctl, menu_touch_on, 0, 1, 1) X(og_uv, og_uv, 0, 1, 0) X(webcam_hud, ucam_hud_on, 0, 1, 0) \
     X(lut_opacity, ui_lut_strength, 0, 100, 100) X(film_wb, film_wb_on, 0, 1, 1) X(wb_ab, wb_shift_ab, -12, 12, 0) X(wb_gm, wb_shift_gm, -12, 12, 0) \
-    X(hdf, hdf_level, 0, 3, 0) X(halation, hal_level, 0, 2, 0)
+    X(hdf, hdf_level, 0, 3, 0) X(halation, hal_level, 0, 2, 0) X(efc_unlock, efc_unlock, 0, 1, 0) X(livend, livend_mode, 0, 6, 0)
 static config cfg_def;                                    /* the defaults, for out-of-range values */
 void feat_defaults(void)
 {

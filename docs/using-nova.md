@@ -5,7 +5,7 @@
 
 [Home](../README.md) · [First-time installation](installation-first-time.md) · **Using NOVA** · [Features](features.md) · [Troubleshooting](troubleshooting.md)
 
-This guide assumes NOVA V0.912 Preview is already prepared on a supported DC-G100D. For first installation choose
+This guide assumes NOVA V0.913 Preview is already prepared on a supported DC-G100D. For first installation choose
 [Temporary RAM](ram-mode.md) first, or read the full [Persistent Flash](flash-mode.md) route before writing Flash.
 
 ## Starting NOVA
@@ -37,7 +37,7 @@ battery does not remove the installed loader; it only clears temporary NOVA stat
 | Select / open | `MENU/SET` or touch; in the film shelf, PLAY opens film details |
 | Go back | Back/return or swipe from the left edge where supported |
 | Close NOVA and return to stock view | From home press PLAY, or back out to home and close with the configured UI control |
-| Live peek while adjusting | Short DISP or touch Peek on eligible controls; V0.912 enables it only for the current page/control |
+| Live peek while adjusting | Short DISP or touch Peek on eligible controls; V0.913 enables it only for the current page/control |
 | Rotate or scroll a list | Arrow keys/touch drag; Up on the first Live LUT row wraps to the last row in V0.91 |
 
 ### The NOVA menu at a glance
@@ -59,7 +59,7 @@ battery does not remove the installed loader; it only clears temporary NOVA stat
   Scan. The frequency item can be edited/previewed only while Synchro Scan is enabled and recording is not active.
 - **Interface / About:** Simplified Chinese / English, four accent colours, MENU / DISP. / Fn1 hold-to-open choice,
   live-view status chip, screen startup indicator and touch control; About shows version, model, firmware, shutter
-  count, power count and credits. Earlier lab counters and night-red tools are removed from the visible V0.912 UI;
+  count, power count and credits. Earlier lab counters and night-red tools are removed from the visible V0.913 UI;
   some saved fields remain for compatibility.
 
 The full feature/evidence list is [Features](features.md). A few controls visible in upstream GX80 NOVA are deliberately
@@ -70,7 +70,7 @@ hand.
 
 | File | Required | Meaning |
 |---|---|---|
-| `G100DLDR.BIN` | Yes for NOVA | V0.912 application, 276,208 B in this candidate. The loader checks `G100` and reads it into RAM. |
+| `G100DLDR.BIN` | Yes for NOVA | V0.913 application, 279,828 B in this candidate. The loader checks `G100` and reads it into RAM. |
 | `NOVALUTS.BIN` | Optional | 721,120 B pack with 326 film LUT records; two built-in V-Log entries remain without it. |
 | `NOVA.CFG` | Automatic | Version-2 settings text with length/read-back/FNV protection. Preserve across app updates. |
 | `NOVA.NEW` | Automatic | Previous verified generation kept as fallback. Prefer a complete CFG; fall back to NEW when CFG is torn or invalid. |
@@ -120,7 +120,7 @@ persistent-route camera that fails before normal operation, follow the
 
 [首页](../README.md) · [首次安装](installation-first-time.md) · **使用 NOVA** · [功能](features.md) · [故障排查](troubleshooting.md)
 
-本指南假定 NOVA V0.912 Preview 已在一台受支持的 DC-G100D 上准备完成。首次安装时，请先选择[临时 RAM](ram-mode.md)，或者在写入 Flash 前阅读完整的[持久 Flash](flash-mode.md)路线。
+本指南假定 NOVA V0.913 Preview 已在一台受支持的 DC-G100D 上准备完成。首次安装时，请先选择[临时 RAM](ram-mode.md)，或者在写入 Flash 前阅读完整的[持久 Flash](flash-mode.md)路线。
 
 ## 启动 NOVA
 
@@ -145,8 +145,8 @@ persistent-route camera that fails before normal operation, follow the
 | 选择 / 打开 | `MENU/SET` 或触摸；在胶片架中，PLAY 打开胶片详情 |
 | 返回 | Back/return，或在支持的情况下从左侧边缘滑动 |
 | 关闭 NOVA 并返回原厂取景 | 在主屏幕按 PLAY，或逐级返回主屏幕并使用已配置的 UI 控件关闭 |
-| 调整时实时窥视（Peek） | 短按 DISP，或在符合条件的控件上触摸 Peek；V0.912 仅为当前页面/控件启用该功能 |
-| 旋转或滚动列表 | 方向键/触摸拖动；在 V0.912 中，在第一个 Live LUT 行按 Up 会回绕到最后一行 |
+| 调整时实时窥视（Peek） | 短按 DISP，或在符合条件的控件上触摸 Peek；V0.913 仅为当前页面/控件启用该功能 |
+| 旋转或滚动列表 | 方向键/触摸拖动；在 V0.913 中，在第一个 Live LUT 行按 Up 会回绕到最后一行 |
 
 ### NOVA 菜单概览
 
@@ -156,7 +156,7 @@ persistent-route camera that fails before normal operation, follow the
 - **Fine-tune：**Looks 页面提供 Strength 0–100%、Film variant、Film WB 和 WB warmth/tint、Tone tuner（contrast 对比度、shadows 阴影、highlights 高光、midtones 中间调、black/white levels 黑/白电平）、Colour mixer（八个频段；saturation 饱和度、hue 色相）以及用于照片的 JPEG Grain，后者可选 film-default（胶片默认）、off（关闭）、low（低）、standard（标准）、strong（强）。整数型控件支持 DISP/触摸 Peek。
 - **Overlays：**frame guide（构图参考线：2.39:1、2:1、1.85:1、16:9、4:3、1:1、4:5、9:16）、outside-frame dimming（画幅外调暗，off–black）和安全区域（safe area：90% action / 80% title）。
 - **Video：**解除录制时长限制、FHD 50/100 Mbps 和 4K 125/150 Mbps 比特率控制、4:3 Open Gate 与 Synchro Scan。频率项只有在启用 Synchro Scan 且未在录制时才可编辑/预览。
-- **Interface / About：**简体中文 / English、四种强调色、MENU / DISP. / Fn1 长按打开选项、实时取景状态标签、屏幕启动指示器和触摸控制；About 显示版本、型号、固件、快门计数、通电次数和致谢。早期实验室计数器与夜间红光工具已从可见的 V0.912 UI 中移除；部分已保存字段仍为兼容性保留。
+- **Interface / About：**简体中文 / English、四种强调色、MENU / DISP. / Fn1 长按打开选项、实时取景状态标签、屏幕启动指示器和触摸控制；About 显示版本、型号、固件、快门计数、通电次数和致谢。早期实验室计数器与夜间红光工具已从可见的 V0.913 UI 中移除；部分已保存字段仍为兼容性保留。
 
 完整的功能/证据清单见[功能](features.md)。上游 GX80 NOVA 中可见的少数控件被有意排除在此 G100D 预览版之外；它们未包含在内反映的是经过测试的移植范围，并不表示可以手动修补这些表。
 
@@ -164,7 +164,7 @@ persistent-route camera that fails before normal operation, follow the
 
 | 文件 | 必需性 | 含义 |
 |---|---|---|
-| `G100DLDR.BIN` | 对 NOVA 为必需 | 此候选版本中的 V0.912 应用程序，276,208 B。加载器检查 `G100` 并将其读入 RAM。 |
+| `G100DLDR.BIN` | 对 NOVA 为必需 | 此候选版本中的 V0.913 应用程序，279,828 B。加载器检查 `G100` 并将其读入 RAM。 |
 | `NOVALUTS.BIN` | 可选 | 721,120 B 的包，含 326 条胶片 LUT 记录；没有它时仍保留两个内置的 V-Log 条目。 |
 | `NOVA.CFG` | 自动 | 带长度/回读/FNV 保护的版本 2 设置文本。应用更新时请保留。 |
 | `NOVA.NEW` | 自动 | 保留上一代经验证的设置作为回退。优先使用完整的 CFG；当 CFG 写入不完整或无效时回退到 NEW。 |
